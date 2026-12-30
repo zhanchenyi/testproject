@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="data:,">
+  <title>临时记录本</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--panel2:#0e1729;--line:#26334d;--text:#e6edfa;--muted:#91a0ba;--blue:#82aaff;--green:#7ee0bd;--amber:#ffd580;--red:#ff9b9b}
+    *{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{height:58px;flex:none;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel)}.brand{font-weight:750;color:inherit;text-decoration:none;white-space:nowrap}.brand span{color:var(--blue)}.subtitle{color:var(--muted);font-size:12px}.actions{margin-left:auto;display:flex;align-items:center;gap:7px}
+    .btn{border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:#17233a;color:var(--text);font:inherit;font-size:12px;cursor:pointer}.btn:hover{border-color:var(--blue);color:var(--blue)}.btn.primary{background:#34558e;border-color:#456baa;color:white}.btn.danger:hover{border-color:var(--red);color:var(--red)}
+    main{flex:1;min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr)}aside{display:flex;flex-direction:column;min-height:0;padding:12px 10px;border-right:1px solid var(--line);background:var(--panel)}.aside-head{display:flex;align-items:center;gap:8px;padding:0 4px 9px}.aside-head h2{font-size:13px;margin:0}.aside-head button{margin-left:auto}
+    .note-list{display:flex;flex-direction:column;gap:6px;overflow:auto}.note-item{width:100%;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text);padding:8px 9px;text-align:left;cursor:pointer;font:inherit}.note-item:hover{background:var(--panel2)}.note-item.active{border-color:#456baa;background:#17233a}.note-item strong{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.note-item span{display:block;margin-top:3px;color:var(--muted);font-size:10px}
+    .editor-wrap{min-width:0;display:flex;flex-direction:column}.editor-head{height:43px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel2)}.title-input{min-width:120px;flex:1;border:0;background:none;color:var(--text);font-weight:700;outline:none}.save-state{color:var(--green);font-size:11px}.save-state.error{color:var(--red)}
+    textarea{flex:1;min-height:0;resize:none;border:0;outline:none;padding:24px clamp(18px,5vw,72px);background:var(--bg);color:var(--text);font:15px/1.85 ui-monospace,SFMono-Regular,Consolas,monospace;caret-color:var(--blue)}textarea::selection{background:#35527c}
+    footer{height:32px;flex:none;display:flex;align-items:center;gap:12px;padding:0 14px;border-top:1px solid var(--line);background:var(--panel);color:var(--muted);font:11px ui-monospace,monospace}footer .spacer{flex:1}
+    .focus header,.focus aside,.focus footer,.focus .editor-head{transition:opacity .15s}.focus header,.focus aside,.focus footer,.focus .editor-head{opacity:0}.focus header:hover,.focus aside:hover,.focus footer:hover,.focus .editor-head:hover{opacity:1}body.focus{grid-template-rows:0 minmax(0,1fr)}body.focus header{height:0;overflow:hidden;padding:0;border:0}body.focus footer{height:0;overflow:hidden;padding:0;border:0}body.focus main{grid-template-columns:minmax(0,1fr)}body.focus aside{display:none}
+    @media(max-width:760px){header{height:auto;min-height:58px;flex-wrap:wrap;padding:8px 12px}.subtitle{display:none}.actions{gap:4px}.actions .btn{padding:7px 8px;font-size:11px}main{grid-template-columns:1fr}aside{display:none}.title-input{max-width:200px}.hide-mobile{display:none}}
+  </style>
+</head>
+<body>
+  <header><a class="brand" href="index.html">随便玩 <span>／ 记录本</span></a><span class="subtitle">多文档草稿 · 浏览器本地保存</span><div class="actions"><button class="btn" id="openFile" type="button">打开文本</button><input id="fileInput" type="file" accept=".txt,.md,.csv,.json,text/plain,text/markdown" hidden><button class="btn" id="exportTxt" type="button">导出</button><button class="btn primary" id="focusMode" type="button">专注模式</button></div></header>
+  <main>
+    <aside><div class="aside-head"><h2>草稿</h2><button class="btn" id="newNote" type="button">＋ 新建</button></div><div class="note-list" id="noteList"></div></aside>
+    <section class="editor-wrap">
+      <div class="editor-head"><input class="title-input" id="noteTitle" maxlength="100" aria-label="笔记标题" value="未命名笔记"><span class="save-state" id="saveState">草稿已保存</span></div>
+      <textarea id="source" spellcheck="true" aria-label="笔记正文" placeholder="开始写下想法…"></textarea>
+    </section>
+  </main>
+  <footer><span id="stats">0 字 · 0 行 · 0 字节</span><span class="spacer"></span><span class="hide-mobile">Ctrl/⌘ + S 导出 · Ctrl/⌘ + N 新建</span></footer>
+  <script>
+  (function(){
+    'use strict';
+    var key='suibianwande-notepad-v1',notes=[],activeId=null,saveTimer;
+    var $=function(id){return document.getElementById(id);};
+    function uid(){return window.crypto&&crypto.randomUUID?crypto.randomUUID():'note-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
+    function load(){try{var saved=JSON.parse(localStorage.getItem(key)||'null');notes=Array.isArray(saved)&&saved.length?saved:[{id:uid(),title:'欢迎草稿',body:'# 欢迎使用临时记录本\n\n- 自动保存在当前浏览器\n- 支持多份草稿和纯文本导出\n- 文字不会上传到服务器\n\n随便写点什么…',updated:Date.now()}];}catch(e){notes=[{id:uid(),title:'欢迎草稿',body:'',updated:Date.now()}];}activeId=notes[0].id;}
+    function setSave(text,error){$('saveState').textContent=text;$('saveState').classList.toggle('error',!!error);}
+    function updateStats(){var text=$('source').value,bytes=new TextEncoder().encode(text).length,words=(text.trim().match(/[\p{L}\p{N}_]+/gu)||[]).length,lines=text?text.split(/\r\n?|\n/).length:0;$('stats').textContent=text.length+' 字 · '+lines+' 行 · '+bytes+' 字节 · '+words+' 个词';}
+    function save(){clearTimeout(saveTimer);setSave('正在保存…');saveTimer=setTimeout(function(){var note=notes.find(function(n){return n.id===activeId;});if(!note)return;note.title=$('noteTitle').value.trim()||'未命名笔记';note.body=$('source').value;note.updated=Date.now();try{localStorage.setItem(key,JSON.stringify(notes));setSave('草稿已保存');renderList();}catch(e){setSave('本地存储不可用，请导出备份',true);}},180);}
+    function renderList(){
+      var list=$('noteList');list.textContent='';notes.sort(function(a,b){return (b.updated||0)-(a.updated||0);});
+      notes.forEach(function(note){var button=document.createElement('button');button.type='button';button.className='note-item'+(note.id===activeId?' active':'');var title=document.createElement('strong');title.textContent=note.title||'未命名笔记';var meta=document.createElement('span');var date=new Date(note.updated||Date.now());meta.textContent=date.toLocaleDateString()+' · '+(note.body||'').length+' 字';button.append(title,meta);button.addEventListener('click',function(){selectNote(note.id);});list.appendChild(button);});
+    }
+    function selectNote(id){var note=notes.find(function(n){return n.id===id;});if(!note)return;saveNow();activeId=id;$('noteTitle').value=note.title;$('source').value=note.body||'';updateStats();renderList();$('source').focus();}
+    function saveNow(){var note=notes.find(function(n){return n.id===activeId;});if(note){note.title=$('noteTitle').value.trim()||'未命名笔记';note.body=$('source').value;note.updated=Date.now();try{localStorage.setItem(key,JSON.stringify(notes));}catch(e){setSave('本地存储不可用，请导出备份',true);}}}
+    function newNote(){saveNow();var note={id:uid(),title:'未命名笔记',body:'',updated:Date.now()};notes.unshift(note);activeId=note.id;try{localStorage.setItem(key,JSON.stringify(notes));}catch(e){}$('noteTitle').value='未命名笔记';$('source').value='';updateStats();renderList();$('noteTitle').select();}
+    function exportTxt(){saveNow();var note=notes.find(function(n){return n.id===activeId;});if(!note)return;var blob=new Blob([note.body||''],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(note.title||'note').replace(/[\\/:*?"<>|]/g,'-')+'.txt';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);setSave('文本已导出');}
+    $('source').addEventListener('input',function(){updateStats();save();});
+    $('noteTitle').addEventListener('input',save);
+    $('newNote').addEventListener('click',newNote);
+    $('exportTxt').addEventListener('click',exportTxt);
+    $('openFile').addEventListener('click',function(){$('fileInput').click();});
+    $('fileInput').addEventListener('change',function(e){var file=e.target.files&&e.target.files[0];if(!file)return;if(file.size>10*1024*1024){setSave('文件超过 10 MB 限制',true);e.target.value='';return;}var reader=new FileReader();reader.onload=function(){newNote();$('noteTitle').value=file.name.replace(/\.[^.]+$/,'');$('source').value=String(reader.result||'');updateStats();save();};reader.onerror=function(){setSave('文件读取失败',true);};reader.readAsText(file,'UTF-8');e.target.value='';});
+    $('focusMode').addEventListener('click',function(){var focus=document.body.classList.toggle('focus');$('focusMode').textContent=focus?'退出专注':'专注模式';});
+    document.addEventListener('keydown',function(e){var mod=e.ctrlKey||e.metaKey;if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();exportTxt();}if(mod&&e.key.toLowerCase()==='n'){e.preventDefault();newNote();}if(e.key==='Escape'&&document.body.classList.contains('focus')){$('focusMode').click();}});
+    window.addEventListener('beforeunload',saveNow);
+    load();var current=notes.find(function(n){return n.id===activeId;});$('noteTitle').value=current.title;$('source').value=current.body||'';updateStats();renderList();
+  })();
+  </script>
+</body>
+</html>

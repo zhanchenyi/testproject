@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="data:,">
+  <title>本地任务看板</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--panel2:#0e1729;--line:#26334d;--text:#e6edfa;--muted:#91a0ba;--blue:#82aaff;--green:#7ee0bd;--amber:#ffd580;--red:#ff9b9b}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{height:58px;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel)}.brand{font-weight:750;color:inherit;text-decoration:none;white-space:nowrap}.brand span{color:var(--blue)}.header-tools{margin-left:auto;display:flex;align-items:center;gap:7px}.subtitle{color:var(--muted);font-size:12px}
+    main{width:min(1180px,calc(100% - 28px));margin:18px auto 34px}.topline{display:flex;align-items:center;gap:9px;margin-bottom:14px}.topline h1{font-size:19px;margin:0}.topline .spacer{flex:1}.search,.input,.select{border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;outline:none}.search{width:min(260px,38vw)}.search:focus,.input:focus,.select:focus{border-color:var(--blue)}
+    .btn{border:1px solid var(--line);border-radius:7px;padding:8px 11px;background:#17233a;color:var(--text);font:inherit;font-size:12px;cursor:pointer}.btn:hover{border-color:var(--blue);color:var(--blue)}.btn.primary{background:#34558e;border-color:#456baa;color:white}.btn.danger:hover{border-color:var(--red);color:var(--red)}
+    .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.column{min-height:520px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:11px}.column.drag-over{border-color:var(--blue);background:#141f33}.column-head{display:flex;align-items:center;gap:8px;height:36px;padding:0 3px}.column-head h2{font-size:13px;margin:0}.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}.todo .dot{background:#82aaff}.doing .dot{background:#ffd580}.done .dot{background:#7ee0bd}.count{margin-left:auto;color:var(--muted);font:11px ui-monospace,monospace}.add-inline{margin-left:3px;border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer}.add-inline:hover{color:var(--blue)}
+    .list{display:flex;flex-direction:column;gap:8px;min-height:450px}.card-task{position:relative;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);cursor:grab;transition:border-color .15s,transform .15s}.card-task:hover{border-color:#4a5e80}.card-task.dragging{opacity:.45;transform:scale(.98)}.card-task.done-task .task-title{text-decoration:line-through;color:var(--muted)}.task-title{font-size:13px;font-weight:650;overflow-wrap:anywhere}.task-note{margin-top:5px;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}.task-meta{display:flex;align-items:center;gap:6px;margin-top:9px}.tag{padding:2px 6px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:10px}.priority{width:7px;height:7px;border-radius:50%;background:var(--muted)}.priority.high{background:var(--red)}.priority.normal{background:var(--amber)}.priority.low{background:var(--green)}.task-actions{margin-left:auto;display:flex;gap:3px}.icon-btn{border:0;background:none;color:var(--muted);padding:2px 4px;cursor:pointer;font-size:13px}.icon-btn:hover{color:var(--blue)}.icon-btn.delete:hover{color:var(--red)}
+    .empty{display:grid;place-items:center;min-height:145px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:12px;text-align:center}
+    dialog{width:min(520px,calc(100% - 28px));border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);padding:0;box-shadow:0 20px 80px #0008}dialog::backdrop{background:#050713cc}.dialog-head{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}.dialog-head h2{font-size:15px;margin:0}.dialog-head button{margin-left:auto}.dialog-body{display:flex;flex-direction:column;gap:10px;padding:16px}.dialog-body label{color:var(--muted);font-size:12px}.dialog-body textarea{min-height:110px;resize:vertical}.dialog-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:flex;flex-direction:column;gap:5px}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+    .status{min-height:20px;color:var(--green);font-size:12px}.status.error{color:var(--red)}.archive-note{color:var(--muted);font-size:11px}
+    @media(max-width:800px){header{padding:0 12px}.subtitle{display:none}main{width:calc(100% - 18px);margin-top:12px}.topline{flex-wrap:wrap}.topline h1{width:100%}.search{width:100%;flex:1}.board{grid-template-columns:1fr}.column{min-height:220px}.list{min-height:180px}.dialog-row{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header><a class="brand" href="index.html">随便玩 <span>／ 任务看板</span></a><span class="subtitle">本地草稿 · 拖拽排序 · 无需账户</span><div class="header-tools"><button class="btn" id="export" type="button">导出 JSON</button><button class="btn danger" id="clearDone" type="button">清除已完成</button></div></header>
+  <main>
+    <div class="topline"><h1>今日看板</h1><span class="archive-note" id="saveStatus">草稿已保存</span><span class="spacer"></span><input class="search" id="search" type="search" placeholder="搜索任务或备注…"><button class="btn primary" id="newTask" type="button">＋ 新任务</button></div>
+    <section class="board" aria-label="任务看板">
+      <article class="column todo" data-status="todo"><div class="column-head"><span class="dot"></span><h2>待办</h2><span class="count" id="todoCount">0</span><button class="add-inline" type="button" data-add="todo" title="添加待办">+</button></div><div class="list" id="todoList"></div></article>
+      <article class="column doing" data-status="doing"><div class="column-head"><span class="dot"></span><h2>进行中</h2><span class="count" id="doingCount">0</span><button class="add-inline" type="button" data-add="doing" title="添加进行中任务">+</button></div><div class="list" id="doingList"></div></article>
+      <article class="column done" data-status="done"><div class="column-head"><span class="dot"></span><h2>已完成</h2><span class="count" id="doneCount">0</span><button class="add-inline" type="button" data-add="done" title="添加已完成任务">+</button></div><div class="list" id="doneList"></div></article>
+    </section>
+  </main>
+  <dialog id="taskDialog">
+    <form id="taskForm" method="dialog">
+      <div class="dialog-head"><h2 id="dialogTitle">新任务</h2><button class="icon-btn" id="closeDialog" type="button" aria-label="关闭">×</button></div>
+      <div class="dialog-body">
+        <div class="field"><label for="taskTitle">标题</label><input class="input" id="taskTitle" required maxlength="120" placeholder="一句话描述任务"></div>
+        <div class="field"><label for="taskNote">备注（可选）</label><textarea class="input" id="taskNote" maxlength="1000" placeholder="补充细节、链接或下一步…"></textarea></div>
+        <div class="dialog-row">
+          <div class="field"><label for="taskStatus">状态</label><select class="select" id="taskStatus"><option value="todo">待办</option><option value="doing">进行中</option><option value="done">已完成</option></select></div>
+          <div class="field"><label for="taskPriority">优先级</label><select class="select" id="taskPriority"><option value="normal">普通</option><option value="high">高优先级</option><option value="low">低优先级</option></select></div>
+        </div>
+      </div>
+      <div class="dialog-actions"><button class="btn" id="cancelTask" type="button">取消</button><button class="btn primary" type="submit">保存任务</button></div>
+    </form>
+  </dialog>
+  <script>
+  (function(){
+    'use strict';
+    var $=function(id){return document.getElementById(id);},storageKey='suibianwande-task-board-v1',tasks=[],editingId=null,dragId=null,saveTimer;
+    function uid(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();return 'task-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
+    function sample(){return [
+      {id:uid(),title:'整理本周学习资料',note:'把 Markdown 笔记、截图和链接归档到一个目录。',status:'todo',priority:'normal',created:Date.now()},
+      {id:uid(),title:'更新项目 README',note:'补充使用方法和已知限制。',status:'doing',priority:'high',created:Date.now()},
+      {id:uid(),title:'清理下载目录',note:'保留需要的文件，删除重复安装包。',status:'done',priority:'low',created:Date.now()}
+    ];}
+    try{var saved=JSON.parse(localStorage.getItem(storageKey)||'null');tasks=Array.isArray(saved)?saved:sample();}catch(e){tasks=sample();}
+    function setSaveStatus(text,error){$('saveStatus').textContent=text;$('saveStatus').classList.toggle('error',!!error);}
+    function save(){clearTimeout(saveTimer);setSaveStatus('正在保存…');saveTimer=setTimeout(function(){try{localStorage.setItem(storageKey,JSON.stringify(tasks));setSaveStatus('草稿已保存');}catch(e){setSaveStatus('本地存储不可用，请导出备份',true);}},180);}
+    function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+    function matches(task){var q=$('search').value.trim().toLocaleLowerCase();if(!q)return true;return (task.title+' '+(task.note||'')).toLocaleLowerCase().indexOf(q)>=0;}
+    function render(){
+      ['todo','doing','done'].forEach(function(status){var list=$(status+'List'),visible=tasks.filter(function(t){return t.status===status&&matches(t);});list.textContent='';
+        if(!visible.length){var empty=document.createElement('div');empty.className='empty';empty.textContent=$('search').value.trim()?'没有匹配任务':'拖放任务到这里';list.appendChild(empty);}
+        visible.forEach(function(task){var card=document.createElement('article');card.className='card-task'+(task.status==='done'?' done-task':'');card.draggable=true;card.dataset.id=task.id;
+          var title=document.createElement('div');title.className='task-title';title.textContent=task.title;card.appendChild(title);
+          if(task.note){var note=document.createElement('div');note.className='task-note';note.textContent=task.note;card.appendChild(note);}
+          var meta=document.createElement('div');meta.className='task-meta';var priority=document.createElement('span');priority.className='priority '+task.priority;priority.title={'high':'高优先级','normal':'普通优先级','low':'低优先级'}[task.priority];meta.appendChild(priority);
+          var label=document.createElement('span');label.className='tag';label.textContent={'high':'高','normal':'普通','low':'低'}[task.priority]+'优先级';meta.appendChild(label);
+          var actions=document.createElement('span');actions.className='task-actions';
+          var edit=document.createElement('button');edit.type='button';edit.className='icon-btn';edit.textContent='✎';edit.title='编辑';edit.addEventListener('click',function(){openDialog(task);});
+          var del=document.createElement('button');del.type='button';del.className='icon-btn delete';del.textContent='×';del.title='删除';del.addEventListener('click',function(){if(confirm('删除任务“'+task.title+'”？')){tasks=tasks.filter(function(t){return t.id!==task.id;});save();render();}});
+          actions.append(edit,del);meta.appendChild(actions);card.appendChild(meta);
+          card.addEventListener('dragstart',function(e){dragId=task.id;card.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',task.id);});
+          card.addEventListener('dragend',function(){dragId=null;card.classList.remove('dragging');document.querySelectorAll('.column.drag-over').forEach(function(c){c.classList.remove('drag-over');});});
+          list.appendChild(card);
+        });
+        $(status+'Count').textContent=String(tasks.filter(function(t){return t.status===status;}).length);
+      });
+    }
+    function openDialog(task,defaultStatus){
+      editingId=task&&task.id?task.id:null;$('dialogTitle').textContent=editingId?'编辑任务':'新任务';$('taskTitle').value=task?task.title:'';$('taskNote').value=task?(task.note||''):'';$('taskStatus').value=task?task.status:(defaultStatus||'todo');$('taskPriority').value=task?task.priority:'normal';
+      if(typeof $('taskDialog').showModal==='function')$('taskDialog').showModal();else $('taskDialog').setAttribute('open','');
+      setTimeout(function(){$('taskTitle').focus();},0);
+    }
+    function closeDialog(){if(typeof $('taskDialog').close==='function')$('taskDialog').close();else $('taskDialog').removeAttribute('open');editingId=null;}
+    $('newTask').addEventListener('click',function(){openDialog(null,'todo');});
+    document.querySelectorAll('[data-add]').forEach(function(b){b.addEventListener('click',function(){openDialog(null,b.dataset.add);});});
+    $('closeDialog').addEventListener('click',closeDialog);$('cancelTask').addEventListener('click',closeDialog);
+    $('taskForm').addEventListener('submit',function(e){e.preventDefault();var title=$('taskTitle').value.trim();if(!title)return;$('taskTitle').reportValidity();if(!editingId)tasks.push({id:uid(),title:title,note:$('taskNote').value.trim(),status:$('taskStatus').value,priority:$('taskPriority').value,created:Date.now()});else tasks.forEach(function(t){if(t.id===editingId){t.title=title;t.note=$('taskNote').value.trim();t.status=$('taskStatus').value;t.priority=$('taskPriority').value;}});closeDialog();save();render();});
+    $('search').addEventListener('input',render);
+    document.querySelectorAll('.column').forEach(function(column){column.addEventListener('dragover',function(e){e.preventDefault();column.classList.add('drag-over');e.dataTransfer.dropEffect='move';});column.addEventListener('dragleave',function(e){if(!column.contains(e.relatedTarget))column.classList.remove('drag-over');});column.addEventListener('drop',function(e){e.preventDefault();column.classList.remove('drag-over');var id=e.dataTransfer.getData('text/plain')||dragId;if(!id)return;var task=tasks.find(function(t){return t.id===id;});if(task){task.status=column.dataset.status;save();render();}});});
+    $('clearDone').addEventListener('click',function(){var count=tasks.filter(function(t){return t.status==='done';}).length;if(!count)return;if(confirm('清除 '+count+' 个已完成任务？')){tasks=tasks.filter(function(t){return t.status!== 'done';});save();render();}});
+    $('export').addEventListener('click',function(){var blob=new Blob([JSON.stringify(tasks,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='task-board-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);});
+    render();
+  })();
+  </script>
+</body>
+</html>

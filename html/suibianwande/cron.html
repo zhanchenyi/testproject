@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="data:,">
+  <title>Cron 表达式工作台</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--panel2:#0e1729;--line:#26334d;--text:#e6edfa;--muted:#91a0ba;--blue:#82aaff;--green:#7ee0bd;--red:#ff9b9b}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{height:58px;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel)}.brand{font-weight:750;color:inherit;text-decoration:none}.brand span{color:var(--blue)}.subtitle{color:var(--muted);font-size:12px}
+    main{width:min(1120px,calc(100% - 28px));margin:20px auto 40px}.grid{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr);gap:13px}.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}.card h2{font-size:15px;margin:0 0 12px}
+    .expression{display:flex;gap:8px}.expression input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:12px;font:700 16px ui-monospace,monospace;outline:none}.expression input:focus{border-color:var(--blue)}
+    .btn{border:1px solid var(--line);border-radius:7px;padding:8px 11px;background:#17233a;color:var(--text);font:inherit;font-size:12px;cursor:pointer}.btn:hover{border-color:var(--blue);color:var(--blue)}.btn.primary{background:#34558e;border-color:#456baa;color:white}.btn:disabled{opacity:.45}
+    .presets{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.chip{border:1px solid var(--line);border-radius:999px;background:none;color:var(--muted);padding:5px 8px;font-size:11px;cursor:pointer}.chip:hover{border-color:var(--blue);color:var(--blue)}
+    .summary{margin-top:12px;min-height:72px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);padding:12px}.summary strong{display:block;font-size:18px}.summary span{color:var(--muted);font-size:12px}.status{min-height:19px;color:var(--green);font-size:12px}.status.error{color:var(--red)}
+    .fields{display:flex;flex-direction:column;gap:7px}.field-row{display:grid;grid-template-columns:90px 80px minmax(0,1fr);gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}.field-row:last-child{border-bottom:0}.field-row code{color:var(--blue);font:12px ui-monospace,monospace}.field-row b{font:650 12px ui-monospace,monospace}.field-row span{color:var(--muted);font-size:12px}
+    .runs{display:flex;flex-direction:column;gap:6px}.run{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:8px 10px}.run b{font:650 12px ui-monospace,monospace}.run span{margin-left:auto;color:var(--muted);font-size:11px}
+    .hint{margin:11px 0 0;color:var(--muted);font-size:11px}
+    @media(max-width:800px){main{width:calc(100% - 18px);margin-top:12px}.grid{grid-template-columns:1fr}.subtitle{display:none}.field-row{grid-template-columns:74px 72px minmax(0,1fr)}.expression{flex-direction:column}.expression .btn{width:100%}}
+  </style>
+</head>
+<body>
+  <header><a class="brand" href="index.html">随便玩 <span>／ Cron</span></a><span class="subtitle">表达式解释 · 未来执行时间预览</span></header>
+  <main class="grid">
+    <section class="card">
+      <h2>5 字段 Cron 表达式</h2>
+      <div class="expression"><input id="cron" type="text" value="*/15 * * * *" autocomplete="off" spellcheck="false" aria-label="Cron 表达式"><button class="btn primary" id="parse" type="button">解析</button></div>
+      <div class="presets" id="presets">
+        <button class="chip" type="button" data-cron="* * * * *">每分钟</button>
+        <button class="chip" type="button" data-cron="*/15 * * * *">每 15 分钟</button>
+        <button class="chip" type="button" data-cron="0 * * * *">每小时整点</button>
+        <button class="chip" type="button" data-cron="0 9 * * *">每天 09:00</button>
+        <button class="chip" type="button" data-cron="0 9 * * 1-5">工作日 09:00</button>
+        <button class="chip" type="button" data-cron="30 2 * * 0">周日 02:30</button>
+      </div>
+      <div class="summary" id="summary"><strong>每 15 分钟执行一次</strong><span>分钟：*/15；其余字段不限。</span></div>
+      <div class="status" id="status" role="status" aria-live="polite">支持 *、列表、范围、步进；不支持秒字段或宏。</div>
+      <p class="hint">预览使用本机时区。由 0–6 表示星期日到星期六；部分平台把 7 当作星期日，但本工具统一按 0–6 计算。</p>
+      <div class="fields" id="fields" style="margin-top:12px"></div>
+    </section>
+    <section class="card">
+      <h2>未来执行时间（最多 12 次）</h2>
+      <div class="runs" id="runs"></div>
+    </section>
+  </main>
+  <script>
+  (function(){
+    'use strict';
+    var $=function(id){return document.getElementById(id);};
+    var names=['分','时','日','月','星期'];
+    function parseField(raw,min,max,label){
+      raw=String(raw).trim();
+      if(!raw)return null;
+      var allowed=new Set();
+      var parts=raw.split(',');
+      if(parts.length>10)return null;
+      for(var p=0;p<parts.length;p++){
+        var part=parts[p],stepMatch=/^(.+)\/(\d+)$/.exec(part);
+        var step=1,base=stepMatch?stepMatch[1]:part;
+        if(stepMatch){step=Number(stepMatch[2]);if(!/^\d+$/.test(stepMatch[2])||step<1||step>max-min+1)return null;}
+        if(base==='*'||base===''){
+          for(var v=min;v<=max;v+=step)allowed.add(v);
+        }else if(/^(\d+)-(\d+)$/.test(base)){
+          var r=/^(\d+)-(\d+)$/.exec(base),a=Number(r[1]),b=Number(r[2]);
+          if(label==='星期'){
+            if(a<0||b<0||a>7||b>7||a>b)return null;
+            for(var w=a;w<=b;w+=step)allowed.add(w===7?0:w);
+          }else{
+            if(a>max||b>max||a<min||b<min||a>b)return null;
+            for(var n=a;n<=b;n+=step)allowed.add(n);
+          }
+        }else if(/^\d+$/.test(base)){
+          var single=Number(base);if(label==='星期'&&single===7)single=0;if(single<min||single>max)return null;
+          if(stepMatch){for(var s=single;s<=max;s+=step){if(label==='星期'&&s===7)allowed.add(0);else allowed.add(s);}}else allowed.add(single);
+        }else return null;
+      }
+      return allowed;
+    }
+    function describeField(raw,min,max,label){
+      if(raw==='*')return '不限制';
+      if(raw.indexOf('/')>=0)return '步进 '+raw;
+      if(raw.indexOf('-')>=0)return '范围 '+raw;
+      if(raw.indexOf(',')>=0)return '列表 '+raw;
+      return raw+(label==='星期'?(['（周日）','（周一）','（周二）','（周三）','（周四）','（周五）','（周六）'][Number(raw)]||''):'');
+    }
+    function matchesCron(date,fields){
+      return fields[0].has(date.getMinutes())&&fields[1].has(date.getHours())&&fields[2].has(date.getDate())&&fields[3].has(date.getMonth()+1)&&fields[4].has(date.getDay());
+    }
+    function summarize(parts){
+      if(parts.join(' ')==='* * * * *')return '每分钟执行一次';
+      if(parts[0].startsWith('*/')&&parts[1]==='*'&&parts[2]==='*'&&parts[3]==='*'&&parts[4]==='*')return '每 '+parts[0].slice(2)+' 分钟执行一次';
+      if(parts[0]!=='*'&&parts[1]!=='*'&&parts[2]==='*'&&parts[3]==='*'&&parts[4]==='*')return '每天 '+String(parts[1]).padStart(2,'0')+':'+String(parts[0]).padStart(2,'0')+' 执行';
+      if(parts[0]!=='*'&&parts[1]!=='*'&&parts[2]==='*'&&parts[3]==='*'&&parts[4]!='*')return '指定星期于 '+String(parts[1]).padStart(2,'0')+':'+String(parts[0]).padStart(2,'0')+' 执行';
+      if(parts[0]!=='*'&&parts[1]!=='*'&&parts[2]!=='*')return '指定日期于 '+String(parts[1]).padStart(2,'0')+':'+String(parts[0]).padStart(2,'0')+' 执行';
+      return '按表达式匹配执行';
+    }
+    function parseCron(){
+      var text=$('cron').value.trim(),parts=text.split(/\s+/);
+      if(parts.length!==5){showError('需要恰好 5 个字段：分 时 日 月 星期。');return;}
+      var limits=[[0,59,'分'],[0,23,'时'],[1,31,'日'],[1,12,'月'],[0,6,'星期']],fields=[];
+      for(var i=0;i<5;i++){var f=parseField(parts[i],limits[i][0],limits[i][1],limits[i][2]);if(!f){showError(limits[i][2]+'字段无效：'+parts[i]);return;}fields.push(f);}
+      $('status').textContent='表达式有效；共匹配未来执行时间。';$('status').className='status';
+      $('summary').innerHTML='<strong>'+escapeHtml(summarize(parts))+'</strong><span>'+escapeHtml(parts.join(' '))+' · 本机时区 '+escapeHtml(Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC')+'</span>';
+      var fieldHtml='';
+      parts.forEach(function(p,i){fieldHtml+='<div class="field-row"><code>'+names[i]+'</code><b>'+escapeHtml(p)+'</b><span>'+escapeHtml(describeField(p,limits[i][0],limits[i][1],names[i]))+'</span></div>';});
+      $('fields').innerHTML=fieldHtml;
+      preview(fields);
+    }
+    function showError(message){$('status').textContent=message;$('status').className='status error';$('summary').innerHTML='<strong>表达式无效</strong><span>请检查字段数量、数值范围和符号。</span>';$('fields').textContent='';$('runs').textContent='';}
+    function preview(fields){
+      var runs=$('runs');runs.textContent='';
+      var cursor=new Date();
+      cursor.setSeconds(0,0);
+      cursor.setMinutes(cursor.getMinutes()+1);
+      var count=0,limit=366*24*60;
+      var seen=0;
+      while(count<12&&seen<limit){if(matchesCron(cursor,fields)){var row=document.createElement('div');row.className='run';var date=new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(cursor);var b=document.createElement('b');b.textContent=date;var relative=document.createElement('span');relative.textContent=relativeText(cursor);row.append(b,relative);runs.appendChild(row);count++;}cursor.setMinutes(cursor.getMinutes()+1);seen++;}
+      if(!count){var empty=document.createElement('div');empty.className='run';empty.innerHTML='<b>一年内没有匹配时间</b><span>检查日期或星期字段</span>';runs.appendChild(empty);}
+    }
+    function relativeText(date){var delta=Math.round((date-Date.now())/60000);if(delta<60)return delta+' 分钟后';if(delta<1440)return Math.floor(delta/60)+' 小时后';return Math.floor(delta/1440)+' 天后';}
+    function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+    $('parse').addEventListener('click',parseCron);$('cron').addEventListener('keydown',function(e){if(e.key==='Enter')parseCron();});$('cron').addEventListener('input',function(){});
+    document.querySelectorAll('[data-cron]').forEach(function(b){b.addEventListener('click',function(){ $('cron').value=b.dataset.cron;parseCron();});});
+    parseCron();
+  })();
+  </script>
+</body>
+</html>

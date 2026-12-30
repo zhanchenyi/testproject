@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="data:,">
+  <title>计算与单位工作台</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--panel2:#0e1729;--line:#26334d;--text:#e6edfa;--muted:#91a0ba;--blue:#82aaff;--green:#7ee0bd;--red:#ff9b9b}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{height:58px;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel)}.brand{font-weight:750;color:inherit;text-decoration:none}.brand span{color:var(--blue)}.subtitle{color:var(--muted);font-size:12px}
+    main{width:min(1120px,calc(100% - 28px));margin:20px auto 40px}.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:13px}.tab{border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);padding:9px 12px;font:inherit;cursor:pointer}.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+    .panel{display:none}.panel.active{display:block}.layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr);gap:13px}.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}.card h2{font-size:15px;margin:0 0 12px}
+    .display{min-height:82px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:12px 14px;text-align:right}.display .expr{min-height:23px;color:var(--muted);font:12px ui-monospace,monospace;overflow-wrap:anywhere}.display .result{margin-top:7px;font:700 32px/1.2 ui-monospace,monospace;overflow-wrap:anywhere}.display.error .result{color:var(--red)}
+    .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}.key{min-height:48px;border:1px solid var(--line);border-radius:8px;background:#17233a;color:var(--text);font:600 14px ui-monospace,monospace;cursor:pointer}.key:hover{border-color:var(--blue);color:var(--blue)}.key.op{color:var(--blue)}.key.eq{background:#34558e;border-color:#456baa;color:white}.key.wide{grid-column:span 2}
+    .history{max-height:360px;overflow:auto}.history-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font:12px ui-monospace,monospace}.history-row span:first-child{color:var(--muted);overflow-wrap:anywhere}.history-row span:last-child{color:var(--green);text-align:right}.clear-history{margin-top:10px}
+    .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:9px 0}.row label{color:var(--muted);font-size:12px}.input,.select{border:1px solid var(--line);border-radius:7px;padding:9px 10px;background:var(--bg);color:var(--text);font:inherit;outline:none}.input{flex:1;min-width:120px}.select{min-width:150px}.input:focus,.select:focus{border-color:var(--blue)}
+    .convert-grid{display:grid;grid-template-columns:1fr 56px 1fr;align-items:end;gap:8px}.convert-grid .field{display:flex;flex-direction:column;gap:6px}.swap{height:39px;border:1px solid var(--line);border-radius:7px;background:#17233a;color:var(--blue);cursor:pointer}.unit-output{min-height:76px;display:flex;flex-direction:column;justify-content:center;margin-top:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);padding:14px}.unit-output strong{font:700 24px ui-monospace,monospace;overflow-wrap:anywhere}.unit-output span{color:var(--muted);font-size:12px}
+    .btn{border:1px solid var(--line);border-radius:7px;padding:8px 11px;background:#17233a;color:var(--text);font:inherit;font-size:12px;cursor:pointer}.btn:hover{border-color:var(--blue);color:var(--blue)}.btn.primary{background:#34558e;border-color:#456baa;color:white}
+    .split-result{margin-top:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);overflow:hidden}.split-row{display:flex;justify-content-between;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:12px}.split-row:last-child{border-bottom:0}.split-row b{font:600 14px ui-monospace,monospace}
+    .status{min-height:19px;color:var(--muted);font-size:12px}.status.error{color:var(--red)}
+    @media(max-width:800px){main{width:calc(100% - 18px);margin-top:12px}.layout{grid-template-columns:1fr}.subtitle{display:none}.convert-grid{grid-template-columns:1fr}.swap{width:100%;height:36px}.key{min-height:44px}}
+  </style>
+</head>
+<body>
+  <header><a class="brand" href="index.html">随便玩 <span>／ 计算与单位</span></a><span class="subtitle">表达式 · 单位换算 · 比例分摊</span></header>
+  <main>
+    <nav class="tabs" aria-label="计算工具">
+      <button class="tab active" type="button" data-panel="calculator">计算器</button>
+      <button class="tab" type="button" data-panel="units">单位换算</button>
+      <button class="tab" type="button" data-panel="split">比例分摊</button>
+    </nav>
+    <section class="panel active" id="calculator">
+      <div class="layout">
+        <article class="card">
+          <h2>表达式计算器</h2>
+          <div class="display" id="display"><div class="expr" id="expression">0</div><div class="result" id="result">0</div></div>
+          <div class="keys" aria-label="计算器按键">
+            <button class="key op" type="button" data-action="clear">AC</button><button class="key op" type="button" data-action="back">⌫</button><button class="key op" type="button" data-key="(">(</button><button class="key op" type="button" data-key=")">)</button>
+            <button class="key" type="button" data-key="7">7</button><button class="key" type="button" data-key="8">8</button><button class="key" type="button" data-key="9">9</button><button class="key op" type="button" data-key="/">÷</button>
+            <button class="key" type="button" data-key="4">4</button><button class="key" type="button" data-key="5">5</button><button class="key" type="button" data-key="6">6</button><button class="key op" type="button" data-key="*">×</button>
+            <button class="key" type="button" data-key="1">1</button><button class="key" type="button" data-key="2">2</button><button class="key" type="button" data-key="3">3</button><button class="key op" type="button" data-key="-">−</button>
+            <button class="key wide" type="button" data-key="0">0</button><button class="key" type="button" data-key=".">.</button><button class="key op" type="button" data-key="+">+</button>
+            <button class="key" type="button" data-action="percent">%</button><button class="key" type="button" data-action="square">x²</button><button class="key" type="button" data-action="sqrt">√</button><button class="key eq" type="button" data-action="equals">=</button>
+          </div>
+        </article>
+        <aside class="card"><h2>计算历史</h2><div class="history" id="history"><div class="status">暂无计算记录。</div></div><button class="btn clear-history" id="clearHistory" type="button">清空历史</button></aside>
+      </div>
+    </section>
+    <section class="panel" id="units">
+      <article class="card">
+        <h2>单位换算</h2>
+        <div class="row"><label for="category">类别</label><select class="select" id="category"><option value="length">长度</option><option value="weight">质量</option><option value="temperature">温度</option><option value="area">面积</option><option value="volume">体积</option><option value="time">时间</option><option value="data">数据量</option></select></div>
+        <div class="convert-grid">
+          <div class="field"><label for="fromValue">输入值</label><input class="input" id="fromValue" type="number" inputmode="decimal" value="1" step="any"><select class="select" id="fromUnit"></select></div>
+          <button class="swap" id="swap" type="button" title="交换单位">⇄</button>
+          <div class="field"><label for="toUnit">转换为</label><input class="input" id="toValue" type="text" readonly><select class="select" id="toUnit"></select></div>
+        </div>
+        <div class="unit-output" id="unitOutput"><strong>—</strong><span>选择数值和单位后实时换算。</span></div>
+      </article>
+    </section>
+    <section class="panel" id="split">
+      <article class="card">
+        <h2>比例分摊</h2>
+        <div class="row"><label for="total">总金额 / 数量</label><input class="input" id="total" type="number" inputmode="decimal" value="100"><label for="weights">每份权重（逗号分隔）</label><input class="input" id="weights" type="text" value="1, 2, 3"></div>
+        <div class="row"><label for="precision">小数位</label><select class="select" id="precision"><option>0</option><option selected>2</option><option>3</option><option>4</option></select><button class="btn primary" id="calculateSplit" type="button">计算分摊</button></div>
+        <div class="split-result" id="splitResult"><div class="split-row"><span>等待计算</span><b>—</b></div></div>
+        <div class="status" id="splitStatus">正权重按比例分配；最后一份可能包含舍入差额。</div>
+      </article>
+    </section>
+  </main>
+  <script>
+  (function(){
+    'use strict';
+    var $=function(id){return document.getElementById(id);};
+    document.querySelectorAll('.tab').forEach(function(tab){tab.addEventListener('click',function(){document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('active',t===tab);});document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('active',p.id===tab.dataset.panel);});});});
+
+    var expression='',justCalculated=false,history=[];
+    function displayExpression(){ $('expression').textContent=expression||'0';}
+    function safeEvaluate(raw){
+      var expr=raw.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/\s/g,'');
+      if(!expr||!/^[0-9+\-*/().]+$/.test(expr))throw new Error('表达式包含不支持的字符');
+      if(/\/\s*0(?:\.0*)?(?![0-9])/ .test(expr))throw new Error('除数不能为 0');
+      var value=Function('"use strict";return ('+expr+')')();
+      if(typeof value!=='number'||!isFinite(value))throw new Error('结果不是有限数字');
+      if(Object.is(value,-0))value=0;
+      return value;
+    }
+    function formatNumber(value){
+      if(!isFinite(value))throw new Error('结果不是有限数字');
+      var abs=Math.abs(value);
+      if(abs!==0&&(abs>=1e12||abs<1e-9))return value.toExponential(10).replace(/\.?0+e/,'e');
+      return Number(value.toPrecision(15)).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:12});
+    }
+    function setError(text){$('display').classList.add('error');$('result').textContent=text;}
+    function appendKey(key){
+      if(justCalculated&&/^[0-9.]/.test(key))expression='';
+      justCalculated=false;
+      if(expression==='0'&&/^[0-9]$/.test(key))expression=key;else expression+=key;
+      displayExpression();
+    }
+    function equals(){
+      if(!expression)return;
+      try{var value=safeEvaluate(expression),text=formatNumber(value);$('display').classList.remove('error');$('result').textContent=text;history.unshift({expr:expression,result:text});history=history.slice(0,20);renderHistory();expression=text.replace(/,/g,'');justCalculated=true;}
+      catch(e){setError(e.message);}
+    }
+    function renderHistory(){if(!history.length){$('history').innerHTML='<div class="status">暂无计算记录。</div>';return;} $('history').innerHTML=history.map(function(h){return '<div class="history-row"><span>'+escapeHtml(h.expr)+'</span><span>= '+escapeHtml(h.result)+'</span></div>';}).join('');}
+    function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+    document.querySelectorAll('[data-key]').forEach(function(b){b.addEventListener('click',function(){appendKey(b.dataset.key);});});
+    document.querySelectorAll('[data-action]').forEach(function(b){b.addEventListener('click',function(){
+      var action=b.dataset.action;
+      if(action==='clear'){expression='';justCalculated=false;$('display').classList.remove('error');$('result').textContent='0';displayExpression();}
+      else if(action==='back'){expression=expression.slice(0,-1);justCalculated=false;$('display').classList.remove('error');displayExpression();if(!expression)$('result').textContent='0';}
+      else if(action==='equals')equals();
+      else if(expression){try{var value=safeEvaluate(expression);if(action==='percent')value/=100;if(action==='square')value*=value;if(action==='sqrt'){if(value<0)throw new Error('负数没有实数平方根');value=Math.sqrt(value);}var text=formatNumber(value);$('display').classList.remove('error');$('result').textContent=text;expression=text.replace(/,/g,'');justCalculated=true;displayExpression();}catch(e){setError(e.message);}}
+    });});
+    document.addEventListener('keydown',function(e){if(document.querySelector('#calculator').classList.contains('active')){if(/^[0-9+\-*/().]$/.test(e.key)){e.preventDefault();appendKey(e.key);}else if(e.key==='Enter'||e.key==='='){e.preventDefault();equals();}else if(e.key==='Backspace'){e.preventDefault();expression=expression.slice(0,-1);displayExpression();}else if(e.key==='Escape'){expression='';displayExpression();$('result').textContent='0';}}});
+    $('clearHistory').addEventListener('click',function(){history=[];renderHistory();});
+
+    var units={
+      length:{base:'m',units:{m:{name:'米',factor:1},km:{name:'千米',factor:1000},cm:{name:'厘米',factor:.01},mm:{name:'毫米',factor:.001},mi:{name:'英里',factor:1609.344},yd:{name:'码',factor:.9144},ft:{name:'英尺',factor:.3048},in:{name:'英寸',factor:.0254}}},
+      weight:{base:'kg',units:{kg:{name:'千克',factor:1},g:{name:'克',factor:.001},mg:{name:'毫克',factor:.000001},lb:{name:'磅',factor:.45359237},oz:{name:'盎司',factor:.028349523125},t:{name:'公吨',factor:1000}}},
+      area:{base:'m2',units:{m2:{name:'平方米',factor:1},km2:{name:'平方千米',factor:1000000},cm2:{name:'平方厘米',factor:.0001},ha:{name:'公顷',factor:10000},acre:{name:'英亩',factor:4046.8564224},ft2:{name:'平方英尺',factor:.09290304}}},
+      volume:{base:'l',units:{l:{name:'升',factor:1},ml:{name:'毫升',factor:.001},m3:{name:'立方米',factor:1000},gal:{name:'美制加仑',factor:3.785411784},cup:{name:'美制杯',factor:.2365882365},floz:{name:'美制液盎司',factor:.0295735295625}}},
+      time:{base:'s',units:{ms:{name:'毫秒',factor:.001},s:{name:'秒',factor:1},min:{name:'分钟',factor:60},h:{name:'小时',factor:3600},day:{name:'天',factor:86400},week:{name:'周',factor:604800}}},
+      data:{base:'byte',units:{byte:{name:'字节',factor:1},kb:{name:'千字节 (KB)',factor:1000},mb:{name:'兆字节 (MB)',factor:1000000},gb:{name:'吉字节 (GB)',factor:1000000000},kib:{name:'KiB',factor:1024},mib:{name:'MiB',factor:1048576},gib:{name:'GiB',factor:1073741824}}},
+      temperature:{base:'c',units:{c:{name:'摄氏度',factor:1},f:{name:'华氏度',factor:1},k:{name:'开尔文',factor:1}}}
+    };
+    function fillUnits(){
+      var category=$('category').value,unitsFor=units[category].units,from=$('fromUnit').value,to=$('toUnit').value,html='';
+      Object.keys(unitsFor).forEach(function(k){html+='<option value="'+k+'">'+unitsFor[k].name+'</option>';});
+      $('fromUnit').innerHTML=html;$('toUnit').innerHTML=html;
+      var keys=Object.keys(unitsFor);$('fromUnit').value=category==='temperature'?'c':keys[0];$('toUnit').value=category==='temperature'? (category==='temperature'?'f':keys[0]):(keys[1]||keys[0]);
+      convert();
+    }
+    function convertTemperature(value,from,to){
+      var c=from==='c'?value:from==='f'?(value-32)*5/9:value-273.15;
+      return to==='c'?c:to==='f'?c*9/5+32:c+273.15;
+    }
+    function formatConvert(value){
+      if(!isFinite(value))return '超出数值范围';
+      var abs=Math.abs(value);if(abs!==0&&(abs>=1e12||abs<1e-9))return value.toPrecision(10).replace(/\.?0+e/,'e');
+      return Number(value.toPrecision(12)).toLocaleString(undefined,{useGrouping:true,maximumFractionDigits:10});
+    }
+    function convert(){
+      var category=$('category').value,value=Number($('fromValue').value),from=$('fromUnit').value,to=$('toUnit').value;
+      if(!isFinite(value)){ $('toValue').value='';$('unitOutput').innerHTML='<strong>请输入有效数值</strong><span>支持小数和负数。</span>';return;}
+      var result=category==='temperature'?convertTemperature(value,from,to):value*units[category].units[from].factor/units[category].units[to].factor;
+      var text=formatConvert(result);$('toValue').value=text;$('unitOutput').innerHTML='<strong>'+escapeHtml(text+' '+units[category].units[to].name)+'</strong><span>'+escapeHtml(formatConvert(value)+' '+units[category].units[from].name+' = '+text+' '+units[category].units[to].name)+'</span>';
+    }
+    $('category').addEventListener('change',fillUnits);['fromValue','fromUnit','toUnit'].forEach(function(id){$(id).addEventListener('input',convert);$(id).addEventListener('change',convert);});
+    $('swap').addEventListener('click',function(){var a=$('fromUnit').value,b=$('toUnit').value;$('fromUnit').value=b;$('toUnit').value=a;convert();});
+    fillUnits();
+
+    function calculateSplit(){
+      var total=Number($('total').value),weights=$('weights').value.split(',').map(function(v){return Number(v.trim());}).filter(function(v){return v>0&&!isNaN(v);}),precision=Number($('precision').value);
+      if(!isFinite(total)||!weights.length){$('splitStatus').textContent='请输入有效总数和至少一个正权重。';$('splitStatus').classList.add('error');return;}
+      $('splitStatus').classList.remove('error');var sum=weights.reduce(function(a,b){return a+b;},0),factor=Math.pow(10,precision),scaled=weights.map(function(w){return Math.round(total*w/sum*factor)/factor;}),difference=Number((total-scaled.reduce(function(a,b){return a+b;},0)).toFixed(precision));if(scaled.length)scaled[scaled.length-1]=Number((scaled[scaled.length-1]+difference).toFixed(precision));
+      var html=weights.map(function(w,i){return '<div class="split-row"><span>第 '+(i+1)+'份 · 权重 '+w+' · '+(w/sum*100).toFixed(2)+'%</span><b>'+scaled[i].toLocaleString(undefined,{minimumFractionDigits:precision,maximumFractionDigits:precision})+'</b></div>';}).join('');
+      $('splitResult').innerHTML=html;$('splitStatus').textContent='权重合计 '+sum+'；舍入差额已调整到最后一份。';
+    }
+    $('calculateSplit').addEventListener('click',calculateSplit);['total','weights','precision'].forEach(function(id){$(id).addEventListener('input',calculateSplit);});calculateSplit();
+  })();
+  </script>
+</body>
+</html>

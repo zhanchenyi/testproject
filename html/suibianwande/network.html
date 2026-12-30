@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="data:,">
+  <title>IPv4 / CIDR 网络工作台</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--panel2:#0e1729;--line:#26334d;--text:#e6edfa;--muted:#91a0ba;--blue:#82aaff;--green:#7ee0bd;--red:#ff9b9b;--amber:#ffd580}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{height:58px;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel)}.brand{font-weight:750;color:inherit;text-decoration:none}.brand span{color:var(--blue)}.subtitle{color:var(--muted);font-size:12px}
+    main{width:min(1120px,calc(100% - 28px));margin:20px auto 40px}.grid{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr);gap:13px}.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}.card h2{font-size:15px;margin:0 0 12px}
+    .row{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:9px 0}.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:150px}.field label{color:var(--muted);font-size:12px}.input{width:100%;border:1px solid var(--line);border-radius:7px;padding:9px 10px;background:var(--bg);color:var(--text);font:inherit;outline:none}.input:focus{border-color:var(--blue)}
+    .btn{border:1px solid var(--line);border-radius:7px;padding:8px 11px;background:#17233a;color:var(--text);font:inherit;font-size:12px;cursor:pointer}.btn:hover{border-color:var(--blue);color:var(--blue)}.btn.primary{background:#34558e;border-color:#456baa;color:white}
+    .metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.metric{min-width:0;border:1px solid var(--line);border-radius:9px;background:var(--panel2);padding:10px}.metric span{display:block;color:var(--muted);font-size:11px}.metric b{display:block;margin-top:3px;font:650 14px ui-monospace,monospace;overflow-wrap:anywhere}
+    textarea{width:100%;min-height:280px;resize:vertical;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:11px;font:12px/1.65 ui-monospace,monospace;outline:none}textarea:focus{border-color:var(--blue)}
+    .status{min-height:20px;color:var(--green);font-size:12px}.status.error{color:var(--red)}.result-list{max-height:330px;overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:8px}.result-row{display:flex;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);font:12px ui-monospace,monospace}.result-row:last-child{border-bottom:0}.result-row .ok{color:var(--green)}.result-row .bad{color:var(--red)}.result-row span:last-child{margin-left:auto;text-align:right}
+    .range-note{margin-top:10px;border:1px solid #4f4328;border-radius:8px;background:#251f13;color:var(--amber);padding:9px 11px;font-size:12px}
+    @media(max-width:800px){main{width:calc(100% - 18px);margin-top:12px}.grid{grid-template-columns:1fr}.subtitle{display:none}.metrics{grid-template-columns:1fr}textarea{min-height:220px}}
+  </style>
+</head>
+<body>
+  <header><a class="brand" href="index.html">随便玩 <span>／ 网络工具</span></a><span class="subtitle">IPv4 · CIDR · 主机范围 · 批量检查</span></header>
+  <main class="grid">
+    <section class="card">
+      <h2>IPv4 / CIDR 计算</h2>
+      <div class="row">
+        <div class="field"><label for="cidr">地址或 CIDR（例如 192.168.1.42/24）</label><input class="input" id="cidr" type="text" value="192.168.1.42/24" autocomplete="off" spellcheck="false"></div>
+      </div>
+      <button class="btn primary" id="calculate" type="button">计算</button>
+      <div class="metrics" id="metrics">
+        <div class="metric"><span>网络地址</span><b id="network">—</b></div><div class="metric"><span>广播地址</span><b id="broadcast">—</b></div>
+        <div class="metric"><span>子网掩码</span><b id="netmask">—</b></div><div class="metric"><span>通配符掩码</span><b id="wildcard">—</b></div>
+        <div class="metric"><span>地址总数</span><b id="total">—</b></div><div class="metric"><span>可用主机数</span><b id="hosts">—</b></div>
+        <div class="metric"><span>首个可用地址</span><b id="first">—</b></div><div class="metric"><span>末个可用地址</span><b id="last">—</b></div>
+        <div class="metric"><span>二进制地址</span><b id="binary">—</b></div><div class="metric"><span>前缀长度</span><b id="prefix">—</b></div>
+      </div>
+      <div class="status" id="singleStatus" role="status" aria-live="polite">输入完整的 IPv4 地址或 CIDR。</div>
+      <div class="range-note">本工具按传统 IPv4 主机规则计算；/31 和 /32 不会强行套用“两端都不可用”的旧规则，实际可用数会分别按 2 和 1 统计。</div>
+    </section>
+    <section class="card">
+      <h2>批量 IP 检查</h2>
+      <div class="row"><div class="field"><label for="networkFilter">所属网络（可选，CIDR）</label><input class="input" id="networkFilter" type="text" placeholder="192.168.1.0/24"></div></div>
+      <textarea id="ipList" spellcheck="false" aria-label="待检查的 IP 列表" placeholder="每行一个地址或 CIDR：&#10;192.168.1.1&#10;10.0.0.1&#10;8.8.8.8"></textarea>
+      <div class="row"><button class="btn primary" id="checkList" type="button">检查列表</button><span class="status" id="listStatus">最多检查 1000 条。</span></div>
+      <div class="result-list" id="resultList"></div>
+    </section>
+  </main>
+  <script>
+  (function(){
+    'use strict';
+    var $=function(id){return document.getElementById(id);};
+    function parseIpv4(text){
+      var s=String(text||'').trim(),parts=s.split('.');
+      if(parts.length!==4)return null;
+      var nums=[];
+      for(var i=0;i<4;i++){if(!/^\d{1,3}$/.test(parts[i]))return null;var n=Number(parts[i]);if(n<0||n>255)return null;nums.push(n);}
+      var value=((nums[0]*256+nums[1])*256+nums[2])*256+nums[3];if(!isFinite(value)||value<0||value>4294967295)return null;
+      return {nums:nums,value:value,text:nums.join('.')};
+    }
+    function ipToText(value){value=Number(value)>>>0;return [(value>>>24)&255,(value>>>16)&255,(value>>>8)&255,value&255].join('.');}
+    function parseCidr(text){
+      var s=String(text||'').trim(),slash=s.indexOf('/'),address=slash>=0?s.slice(0,slash).trim():s,prefix=slash>=0?Number(s.slice(slash+1).trim()):32,ip=parseIpv4(address);
+      if(!ip||!/^\d{1,2}$/.test(String(prefix))||prefix<0||prefix>32)return null;
+      var mask=prefix===0?0:(0xffffffff<<(32-prefix))>>>0,total=Math.pow(2,32-prefix),network=(ip.value&mask)>>>0,broadcast=(network+total-1)>>>0,wildcard=(~mask)>>>0;
+      var hosts=prefix===32?1:(prefix===31?2:Math.max(0,total-2)),first=prefix>=31?network:(network+1)>>>0,last=prefix>=31?broadcast:(broadcast-1)>>>0;
+      return {ip:ip,prefix:prefix,mask:mask,wildcard:wildcard,total:total,network:network,broadcast:broadcast,hosts:hosts,first:first,last:last};
+    }
+    function setText(id,value){$(id).textContent=value;}
+    function calculate(){
+      var cidr=parseCidr($('cidr').value);
+      if(!cidr){$('singleStatus').textContent='无效 IPv4 或 CIDR。请使用 0.0.0.0/0 到 255.255.255.255/32。';$('singleStatus').classList.add('error');['network','broadcast','netmask','wildcard','total','hosts','first','last','binary','prefix'].forEach(function(id){setText(id,'—');});return;}
+      $('singleStatus').textContent='解析成功：'+cidr.ip.text+'/'+cidr.prefix;$('singleStatus').classList.remove('error');
+      setText('network',ipToText(cidr.network));setText('broadcast',ipToText(cidr.broadcast));setText('netmask',ipToText(cidr.mask));setText('wildcard',ipToText(cidr.wildcard));
+      setText('total',cidr.total.toLocaleString());setText('hosts',cidr.hosts.toLocaleString());setText('first',ipToText(cidr.first));setText('last',ipToText(cidr.last));setText('binary',cidr.ip.nums.map(function(n){return n.toString(2).padStart(8,'0');}).join('.'));setText('prefix','/'+cidr.prefix);
+    }
+    $('calculate').addEventListener('click',calculate);$('cidr').addEventListener('input',calculate);
+    function checkList(){
+      var lines=$('ipList').value.split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean),filter=parseCidr($('networkFilter').value.trim()),result=$('resultList');
+      result.textContent='';
+      if(!$('networkFilter').value.trim())filter=null;
+      if(filter===null&&$('networkFilter').value.trim()){$('listStatus').textContent='过滤网络无效；请检查 CIDR。';$('listStatus').classList.add('error');return;}
+      if(lines.length>1000){$('listStatus').textContent='超过 1000 条限制，请缩短列表。';$('listStatus').classList.add('error');return;}
+      var valid=0,invalid=0;
+      lines.forEach(function(line){var ip=parseIpv4(line),cidr=parseCidr(line),row=document.createElement('div');row.className='result-row';
+        var left=document.createElement('span'),right=document.createElement('span');
+        if(!ip&&!cidr){invalid++;left.textContent=line||'(空)';left.className='bad';right.textContent='无效 IPv4';row.append(left,right);}
+        else{valid++;var value=(ip||cidr.ip).value,inFilter=!filter||(((value&filter.mask)>>>0)===filter.network);left.textContent=(ip||cidr.ip).text+(cidr&&line.indexOf('/')>=0?'/'+cidr.prefix:'');left.className=inFilter?'ok':'bad';right.textContent=inFilter?(filter?'在网络内':'有效 IP'):(filter?'不在网络内':'有效 IP');row.append(left,right);}
+        result.appendChild(row);
+      });
+      $('listStatus').textContent='有效 '+valid+' 条 · 无效 '+invalid+' 条';$('listStatus').className='status'+(invalid?' error':'');
+    }
+    $('checkList').addEventListener('click',checkList);$('cidr').dispatchEvent(new Event('input',{bubbles:true}));
+  })();
+  </script>
+</body>
+</html>

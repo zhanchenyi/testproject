@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="data:,">
+  <title>日期与日程工作台</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--panel2:#0e1729;--line:#26334d;--text:#e6edfa;--muted:#91a0ba;--blue:#82aaff;--green:#7ee0bd;--amber:#ffd580;--red:#ff9b9b}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{height:58px;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel)}.brand{font-weight:750;color:inherit;text-decoration:none}.brand span{color:var(--blue)}.subtitle{color:var(--muted);font-size:12px}
+    main{width:min(1120px,calc(100% - 28px));margin:20px auto 40px}.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:13px}.tab{border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);padding:9px 12px;font:inherit;cursor:pointer}.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+    .panel{display:none}.panel.active{display:block}.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}.card h2{font-size:15px;margin:0 0 12px}.row{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:9px 0}.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:150px}.field label{color:var(--muted);font-size:12px}.input,.select{width:100%;border:1px solid var(--line);border-radius:7px;padding:9px 10px;background:var(--bg);color:var(--text);font:inherit;outline:none}.input:focus,.select:focus{border-color:var(--blue)}
+    .btn{border:1px solid var(--line);border-radius:7px;padding:8px 11px;background:#17233a;color:var(--text);font:inherit;font-size:12px;cursor:pointer}.btn:hover{border-color:var(--blue);color:var(--blue)}.btn.primary{background:#34558e;border-color:#456baa;color:white}
+    .result{margin-top:12px;min-height:90px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);display:flex;flex-direction:column;justify-content:center;padding:14px}.result strong{font:700 30px/1.25 ui-monospace,monospace;overflow-wrap:anywhere}.result span{color:var(--muted);font-size:12px}.status{min-height:19px;color:var(--muted);font-size:12px}.status.error{color:var(--red)}
+    .hero-date{display:grid;place-items:center;min-height:210px;text-align:center;border:1px solid var(--line);border-radius:11px;background:linear-gradient(145deg,#17233a,#10182a)}.weekday{color:var(--blue);font-size:14px}.hero-date strong{display:block;margin:5px 0;font-size:52px;line-height:1}.hero-date span:last-child{color:var(--muted);font-size:12px}
+    .metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.metric{border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--panel2)}.metric b{display:block;font:700 19px ui-monospace,monospace}.metric span{color:var(--muted);font-size:11px}
+    @media(max-width:760px){main{width:calc(100% - 18px);margin-top:12px}.grid{grid-template-columns:1fr}.subtitle{display:none}.metric-grid{grid-template-columns:1fr}.hero-date strong{font-size:44px}}
+  </style>
+</head>
+<body>
+  <header><a class="brand" href="index.html">随便玩 <span>／ 日期与日程</span></a><span class="subtitle">日期差值 · 工作日 · 倒计时 · 周数</span></header>
+  <main>
+    <nav class="tabs" aria-label="日期工具">
+      <button class="tab active" type="button" data-panel="difference">日期差值</button>
+      <button class="tab" type="button" data-panel="countdown">倒计日</button>
+      <button class="tab" type="button" data-panel="inspect">日期查询</button>
+    </nav>
+    <section class="panel active" id="difference">
+      <div class="grid">
+        <article class="card"><h2>计算两个日期之间的时间</h2><div class="row"><div class="field"><label for="dateA">开始日期</label><input class="input" id="dateA" type="date"></div><div class="field"><label for="dateB">结束日期</label><input class="input" id="dateB" type="date"></div></div><label class="status"><input id="includeA" type="checkbox"> 包含起始日（按工作日天数计算时）</label><button class="btn primary" id="calcDifference" type="button" style="margin-top:10px">计算差值</button><div class="result" id="differenceResult"><strong>—</strong><span>选择两个日期。</span></div></article>
+        <article class="card"><h2>工作日计算</h2><div class="row"><div class="field"><label for="workStart">开始日期</label><input class="input" id="workStart" type="date"></div><div class="field"><label for="workCount">加减天数</label><input class="input" id="workCount" type="number" value="10"></div></div><div class="row"><div class="field"><label for="weekendMode">周末规则</label><select class="select" id="weekendMode"><option value="satSun">周六、周日休息</option><option value="sun">仅周日休息</option><option value="none">不排除周末</option></select></div></div><button class="btn primary" id="calcWork" type="button">按工作日推算</button><div class="result" id="workResult"><strong>—</strong><span>未排除节假日，仅按周末规则计算。</span></div></article>
+      </div>
+    </section>
+    <section class="panel" id="countdown">
+      <div class="grid">
+        <article class="card"><h2>倒计日</h2><div class="row"><div class="field"><label for="targetDate">目标日期</label><input class="input" id="targetDate" type="date"></div><div class="field"><label for="targetTitle">名称</label><input class="input" id="targetTitle" type="text" value="重要日期" maxlength="100"></div></div><button class="btn primary" id="calcCountdown" type="button">更新倒计时</button><div class="result" id="countdownResult"><strong>—</strong><span>选择目标日期。</span></div></article>
+        <article class="card"><h2>倒计日说明</h2><p class="status" style="line-height:1.8">本工具按本地日期计算，不追求精确时区秒数。目标日期在今天之前时会显示已过去天数；倒计时不会上传或保存到服务器。</p></article>
+      </div>
+    </section>
+    <section class="panel" id="inspect">
+      <div class="grid">
+        <article class="hero-date"><div><span class="weekday" id="inspectWeekday">星期一</span><strong id="inspectDay">1</strong><span id="inspectFull">2026年1月1日</span></div></article>
+        <article class="card"><h2>日期查询</h2><div class="row"><div class="field"><label for="inspectDate">选择日期</label><input class="input" id="inspectDate" type="date"></div></div><button class="btn primary" id="calcInspect" type="button">查询日期</button><div class="metric-grid"><div class="metric"><b id="dayOfYear">—</b><span>年内第几天</span></div><div class="metric"><b id="weekNumber">—</b><span>ISO 周数</span></div><div class="metric"><b id="quarter">—</b><span>所在季度</span></div></div></article>
+      </div>
+    </section>
+  </main>
+  <script>
+  (function(){
+    'use strict';
+    var $=function(id){return document.getElementById(id);};
+    document.querySelectorAll('.tab').forEach(function(tab){tab.addEventListener('click',function(){document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('active',t===tab);});document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('active',p.id===tab.dataset.panel);});});});
+    function parseDate(value){
+      var match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(value||'');
+      if(!match)return null;
+      var date=new Date(Number(match[1]),Number(match[2])-1,Number(match[3]));
+      if(date.getFullYear()!=Number(match[1])||date.getMonth()!=Number(match[2])-1||date.getDate()!=Number(match[3]))return null;
+      date.setHours(0,0,0,0);return date;
+    }
+    function isoDate(date){var y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d;}
+    function fmt(date){return date.getFullYear()+'年'+(date.getMonth()+1)+'月'+date.getDate()+'日';}
+    function today(){var d=new Date();d.setHours(0,0,0,0);return d;}
+    var now=today();$('dateA').value=isoDate(now);$('dateB').value=isoDate(new Date(now.getFullYear(),now.getMonth(),now.getDate()+7));$('workStart').value=isoDate(now);var target=new Date(now.getFullYear(),now.getMonth(),now.getDate()+30);$('targetDate').value=isoDate(target);$('inspectDate').value=isoDate(now);
+    function calendarDayDifference(a,b){return Math.round((Date.UTC(b.getFullYear(),b.getMonth(),b.getDate())-Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()))/86400000);}
+    function businessDays(a,b,mode,include){
+      var start=new Date(a),end=new Date(b),count=0,step=start<=end?1:-1;
+      if(start>end){var tmp=start;start=end;end=tmp;}
+      var cursor=new Date(start);
+      if(!include)cursor.setDate(cursor.getDate()+1);
+      while(cursor<=end){var day=cursor.getDay(),work=mode==='none'||(mode==='satSun'?(day!==0&&day!==6):(day!==0));if(work)count++;cursor.setDate(cursor.getDate()+1);}
+      return step<0?-count:count;
+    }
+    function diff(){
+      var a=parseDate($('dateA').value),b=parseDate($('dateB').value);if(!a||!b){$('differenceResult').innerHTML='<strong>日期无效</strong><span>请选择有效日期。</span>';return;}
+      var calendar=calendarDayDifference(a,b),include=$('includeA').checked,work=businessDays(a,b,'satSun',include);
+      var weeks=Math.abs(calendar)/7,months=Math.abs((b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth());
+      $('differenceResult').innerHTML='<strong>'+Math.abs(calendar)+' 天</strong><span>'+fmt(a)+(calendar>=0?' 至 ':' 倒推至 ')+fmt(b)+'；工作日约 '+Math.abs(work)+' 天；'+weeks.toFixed(1)+' 周；跨 '+months+' 月。</span>';
+    }
+    function addWorkingDays(start,count,mode){
+      var cursor=new Date(start),remaining=Math.abs(Math.trunc(count)),step=count>=0?1:-1;
+      while(remaining>0){cursor.setDate(cursor.getDate()+step);var day=cursor.getDay(),work=mode==='none'||(mode==='satSun'?(day!==0&&day!==6):(day!==0));if(work)remaining--;}return cursor;
+    }
+    function work(){
+      var start=parseDate($('workStart').value),count=Math.trunc(Number($('workCount').value)||0),mode=$('weekendMode').value;if(!start){$('workResult').innerHTML='<strong>日期无效</strong><span>请选择有效开始日期。</span>';return;}var end=addWorkingDays(start,count,mode);$('workResult').innerHTML='<strong>'+fmt(end)+'</strong><span>从 '+fmt(start)+' '+(count>=0?'增加':'减少')+' '+Math.abs(count)+' 个工作日；周末规则：'+$('weekendMode').selectedOptions[0].textContent+'。</span>';
+    }
+    function countdown(){
+      var target=parseDate($('targetDate').value),todayNow=today();if(!target){$('countdownResult').innerHTML='<strong>日期无效</strong><span>请选择有效目标日期。</span>';return;}var diff=calendarDayDifference(todayNow,target),title=$('targetTitle').value.trim()||'重要日期';$('countdownResult').innerHTML='<strong>'+ (diff===0?'就是今天':(diff>0?'还有 '+diff+' 天':'已过去 '+Math.abs(diff)+' 天'))+'</strong><span>'+escapeHtml(title)+' · '+fmt(target)+'。</span>';
+    }
+    function isoWeek(date){
+      var d=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));var day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-day);var yearStart=new Date(Date.UTC(d.getUTCFullYear(),0,1));return Math.ceil((((d-yearStart)/86400000)+1)/7);
+    }
+    function inspect(){
+      var date=parseDate($('inspectDate').value);if(!date)return;var names=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];$('inspectWeekday').textContent=names[date.getDay()];$('inspectDay').textContent=date.getDate();$('inspectFull').textContent=fmt(date);var start=new Date(date.getFullYear(),0,0);$('dayOfYear').textContent=String(Math.floor((date-start)/86400000));$('weekNumber').textContent=String(isoWeek(date));$('quarter').textContent='Q'+(Math.floor(date.getMonth()/3)+1);
+    }
+    function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+    $('calcDifference').addEventListener('click',diff);$('dateA').addEventListener('change',diff);$('dateB').addEventListener('change',diff);$('includeA').addEventListener('change',diff);
+    $('calcWork').addEventListener('click',work);$('workStart').addEventListener('change',work);$('workCount').addEventListener('input',work);$('weekendMode').addEventListener('change',work);
+    $('calcCountdown').addEventListener('click',countdown);$('targetDate').addEventListener('change',countdown);$('targetTitle').addEventListener('input',countdown);
+    $('calcInspect').addEventListener('click',inspect);$('inspectDate').addEventListener('change',inspect);
+    diff();work();countdown();inspect();
+  })();
+  </script>
+</body>
+</html>

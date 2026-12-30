@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="data:,">
+  <title>随便玩 · 浏览器小工具</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--line:#25324b;--text:#e8eefc;--muted:#9aa8c1;--blue:#82aaff;--cyan:#71e0cf;--purple:#c4a7ff}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% 0,#182b50 0,transparent 44%),var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+    .wrap{width:min(1040px,calc(100% - 36px));margin:auto;padding:54px 0 40px}.eyebrow{color:var(--cyan);font:700 12px/1.4 ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase}
+    h1{font-size:clamp(36px,7vw,64px);letter-spacing:-.055em;line-height:1.04;margin:16px 0}.lead{color:var(--muted);max-width:640px;font-size:17px}
+    .privacy{display:inline-flex;align-items:center;gap:8px;margin:24px 0 38px;padding:8px 12px;border:1px solid #29483f;border-radius:999px;color:#a5ecd8;background:#10251f;font-size:12px}
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{display:flex;flex-direction:column;min-height:228px;padding:22px;text-decoration:none;color:inherit;background:linear-gradient(145deg,#15213a,#10182a);border:1px solid var(--line);border-radius:16px;transition:transform .18s,border-color .18s,background .18s}
+    .card:hover{transform:translateY(-4px);border-color:#5873a4;background:linear-gradient(145deg,#1a2a49,#111b30)}.icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#203453;color:var(--blue);font-weight:800;font-size:18px}.card:nth-child(2) .icon{background:#30264b;color:var(--purple)}.card:nth-child(3) .icon{background:#1c3937;color:var(--cyan)}.card:nth-child(4) .icon{background:#422a26;color:#ffaf91}.card:nth-child(5) .icon{background:#333121;color:#f2dc79}.card:nth-child(6) .icon{background:#23352f;color:#9bd5ae}.card:nth-child(7) .icon{background:#282f4d;color:#b7c5ff}.card:nth-child(8) .icon{background:#263d35;color:#86ddb5}.card:nth-child(9) .icon{background:#3a3044;color:#c4a7ff}.card:nth-child(10) .icon{background:#20394a;color:#8ee5e0}.card:nth-child(11) .icon{background:#342f50;color:#bdaeff}.card:nth-child(12) .icon{background:#1f3b3a;color:#71e0cf}.card:nth-child(13) .icon{background:#3b2f2f;color:#f2ad9f}.card:nth-child(14) .icon{background:#203743;color:#82d5e3}.card:nth-child(15) .icon{background:#2e3c32;color:#9de4b9}.card:nth-child(16) .icon{background:#3b2e38;color:#f6a9d4}.card:nth-child(17) .icon{background:#34364b;color:#a7b8ff}.card:nth-child(18) .icon{background:#2d3a40;color:#89c8dd}
+    h2{font-size:19px;margin:18px 0 6px}.card p{margin:0;color:var(--muted);font-size:13px}.go{margin-top:auto;padding-top:22px;color:var(--blue);font-size:12px;font-weight:700}
+    footer{margin-top:36px;color:#7887a1;font-size:12px}footer a{color:inherit}
+    @media(max-width:760px){.wrap{padding-top:36px}.grid{grid-template-columns:1fr}.card{min-height:185px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="eyebrow">Small tools, zero setup</div>
+    <h1>随手打开，<br>马上开工。</h1>
+    <p class="lead">一组轻巧的浏览器工具：写 Markdown、整理图片、阅读 PDF，或快速完成日常开发与日常效率任务。不用安装，不用注册。</p>
+    <div class="privacy"><span aria-hidden="true">●</span> 本地运行 · 文件不离开你的设备</div>
+    <section class="grid" aria-label="工具列表">
+      <a class="card" href="markdown.html">
+        <span class="icon" aria-hidden="true">M↓</span>
+        <h2>Markdown 工作台</h2>
+        <p>实时预览、目录导航、本地草稿、文件打开与下载，写完还能直接打印。</p>
+        <span class="go">打开编辑器 →</span>
+      </a>
+      <a class="card" href="pdf.html">
+        <span class="icon" aria-hidden="true">PDF</span>
+        <h2>PDF 工具箱</h2>
+        <p>本地阅读多个 PDF，查看文件信息；也可把文字或图片排版后打印为 PDF。</p>
+        <span class="go">打开工具箱 →</span>
+      </a>
+      <a class="card" href="devkit.html">
+        <span class="icon" aria-hidden="true">&gt;_</span>
+        <h2>DevKit 开发工具</h2>
+        <p>JSON、正则、Diff、编码、Hash、颜色、时间戳等常用小工具，一页搞定。</p>
+        <span class="go">打开 DevKit →</span>
+      </a>
+      <a class="card" href="image.html">
+        <span class="icon" aria-hidden="true">IMG</span>
+        <h2>图片工作台</h2>
+        <p>批量加入图片，调整尺寸、压缩质量并转换 JPEG、WebP、PNG，预览后单独下载。</p>
+        <span class="go">打开图片工具 →</span>
+      </a>
+      <a class="card" href="daily.html">
+        <span class="icon" aria-hidden="true">✦</span>
+        <h2>日常效率工具</h2>
+        <p>加密随机密码、WCAG 颜色对比度检查，以及可暂停的专注/休息计时器。</p>
+        <span class="go">打开效率工具 →</span>
+      </a>
+      <a class="card" href="data.html">
+        <span class="icon" aria-hidden="true">CSV</span>
+        <h2>CSV / TSV 工作台</h2>
+        <p>打开或粘贴表格数据，筛选、排序并导出 CSV 或 JSON；默认防止公式注入。</p>
+        <span class="go">打开数据工具 →</span>
+      </a>
+      <a class="card" href="calc.html">
+        <span class="icon" aria-hidden="true">=</span>
+        <h2>计算与单位工作台</h2>
+        <p>表达式计算、历史记录、常用单位换算，以及按权重比例分摊金额或数量。</p>
+        <span class="go">打开计算工具 →</span>
+      </a>
+      <a class="card" href="board.html">
+        <span class="icon" aria-hidden="true">▦</span>
+        <h2>本地任务看板</h2>
+        <p>待办、进行中、已完成三列任务；支持拖拽、优先级、搜索和 JSON 导出。</p>
+        <span class="go">打开任务看板 →</span>
+      </a>
+      <a class="card" href="notepad.html">
+        <span class="icon" aria-hidden="true">TXT</span>
+        <h2>临时记录本</h2>
+        <p>多份本地草稿、字数行数统计、文本打开与导出，以及专注模式。</p>
+        <span class="go">打开记录本 →</span>
+      </a>
+      <a class="card" href="date.html">
+        <span class="icon" aria-hidden="true">日</span>
+        <h2>日期与日程工作台</h2>
+        <p>日期差值、工作日推算、倒计日、星期查询、年内日数和 ISO 周数。</p>
+        <span class="go">打开日期工具 →</span>
+      </a>
+      <a class="card" href="timezone.html">
+        <span class="icon" aria-hidden="true">UTC</span>
+        <h2>世界时钟与时区换算</h2>
+        <p>多时区实时显示，指定日期时间换算，自动结合浏览器 DST 规则。</p>
+        <span class="go">打开时区工具 →</span>
+      </a>
+      <a class="card" href="network.html">
+        <span class="icon" aria-hidden="true">IP</span>
+        <h2>IPv4 / CIDR 工作台</h2>
+        <p>网络地址、广播、掩码、可用主机范围和批量 IP 所属网络检查。</p>
+        <span class="go">打开网络工具 →</span>
+      </a>
+      <a class="card" href="cron.html">
+        <span class="icon" aria-hidden="true">CRON</span>
+        <h2>Cron 表达式工作台</h2>
+        <p>解析字段含义、解释常用计划，并预览未来 12 次执行时间。</p>
+        <span class="go">打开 Cron 工具 →</span>
+      </a>
+      <a class="card" href="qrcode.html">
+        <span class="icon" aria-hidden="true">QR</span>
+        <h2>二维码工作台</h2>
+        <p>生成文本、链接、Wi-Fi 和名片二维码，支持颜色、尺寸和 PNG 下载。</p>
+        <span class="go">打开二维码工具 →</span>
+      </a>
+      <a class="card" href="diagram.html">
+        <span class="icon" aria-hidden="true">图</span>
+        <h2>简易图示工作台</h2>
+        <p>打开本地底图，添加文字标点、连线、矩形和文字标签，并导出 PNG。</p>
+        <span class="go">打开图示工具 →</span>
+      </a>
+      <a class="card" href="scanner.html">
+        <span class="icon" aria-hidden="true">SCAN</span>
+        <h2>二维码 / 条形码扫描</h2>
+        <p>摄像头持续识别或打开图片识别；结果可复制、清空或打开链接。</p>
+        <span class="go">打开扫描工具 →</span>
+      </a>
+      <a class="card" href="regexlab.html">
+        <span class="icon" aria-hidden="true">.*</span>
+        <h2>正则表达式实验室</h2>
+        <p>实时匹配高亮、捕获分组、替代预览和常用模板，本地纯浏览器运行。</p>
+        <span class="go">打开正则工具 →</span>
+      </a>
+      <a class="card" href="fileviewer.html">
+        <span class="icon" aria-hidden="true">FILE</span>
+        <h2>本地文件检视器</h2>
+        <p>预览文本、图片、音频和视频；二进制文件显示十六进制摘要与基本信息。</p>
+        <span class="go">打开文件检视 →</span>
+      </a>
+    </section>
+    <footer>纯静态页面 · 无外部依赖 · <a href="README.md">使用说明</a></footer>
+  </main>
+</body>
+</html>

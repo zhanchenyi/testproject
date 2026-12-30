@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="data:,">
+  <script src="vendor/qrcode-utf8.js"></script>
+  <title>二维码工作台</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--panel2:#0e1729;--line:#26334d;--text:#e6edfa;--muted:#91a0ba;--blue:#82aaff;--green:#7ee0bd;--red:#ff9b9b}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{height:58px;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel)}.brand{font-weight:750;color:inherit;text-decoration:none}.brand span{color:var(--blue)}.subtitle{color:var(--muted);font-size:12px}
+    main{width:min(1120px,calc(100% - 28px));margin:20px auto 40px}.grid{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(300px,1.15fr);gap:13px}.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}.card h2{font-size:15px;margin:0 0 12px}
+    .tabs{display:flex;gap:6px;margin-bottom:10px}.tab{border:1px solid var(--line);border-radius:999px;background:none;color:var(--muted);padding:6px 9px;font-size:11px;cursor:pointer}.tab.active{border-color:var(--blue);background:var(--accent-dim,rgba(130,170,255,.12));color:var(--blue)}
+    .field{display:flex;flex-direction:column;gap:5px;margin:9px 0}.field label{color:var(--muted);font-size:12px}.input,.select,textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:9px 10px;background:var(--bg);color:var(--text);font:inherit;outline:none}textarea{min-height:140px;resize:vertical}.input:focus,.select:focus,textarea:focus{border-color:var(--blue)}
+    .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row .field{flex:1}.color-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.color-field{display:flex;align-items:center;gap:7px}.color-field input[type=color]{width:38px;height:38px;padding:2px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}.color-field .input{flex:1}
+    .btn{border:1px solid var(--line);border-radius:7px;padding:8px 11px;background:#17233a;color:var(--text);font:inherit;font-size:12px;cursor:pointer}.btn:hover{border-color:var(--blue);color:var(--blue)}.btn.primary{background:#34558e;border-color:#456baa;color:white}.btn:disabled{opacity:.45;cursor:not-allowed}
+    .preview{min-height:510px;display:flex;flex-direction:column}.preview-head{display:flex;align-items:center;min-height:40px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}.preview-head span:last-child{margin-left:auto}.canvas-wrap{flex:1;display:grid;place-items:center;min-height:430px;padding:20px;background-color:#0d1423;background-image:linear-gradient(45deg,#151f32 25%,transparent 25%),linear-gradient(-45deg,#151f32 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#151f32 75%),linear-gradient(-45deg,transparent 75%,#151f32 75%);background-size:18px 18px;background-position:0 0,0 9px,9px -9px,-9px 0;border-radius:0 0 9px 9px}
+    canvas{max-width:100%;height:auto;background:white;border-radius:4px}.placeholder{color:var(--muted);text-align:center}.status{min-height:20px;color:var(--green);font-size:12px}.status.error{color:var(--red)}.hint{color:var(--muted);font-size:11px}
+    @media(max-width:800px){main{width:calc(100% - 18px);margin-top:12px}.grid{grid-template-columns:1fr}.subtitle{display:none}.preview{min-height:390px}.canvas-wrap{min-height:330px}.color-row{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header><a class="brand" href="index.html">随便玩 <span>／ 二维码</span></a><span class="subtitle">本地生成 · PNG 下载 · 可设置容错级别</span></header>
+  <main class="grid">
+    <section class="card">
+      <h2>二维码内容</h2>
+      <div class="tabs" id="tabs"><button class="tab active" type="button" data-mode="text">文本 / 链接</button><button class="tab" type="button" data-mode="wifi">Wi-Fi</button><button class="tab" type="button" data-mode="vcard">联系人名片</button></div>
+      <div id="textMode"><div class="field"><label for="textContent">文本或网址</label><textarea id="textContent" maxlength="1000" spellcheck="false">https://example.com</textarea></div></div>
+      <div id="wifiMode" hidden>
+        <div class="field"><label for="wifiName">网络名称 SSID</label><input class="input" id="wifiName" maxlength="80" value="MyWiFi"></div>
+        <div class="row"><div class="field"><label for="wifiPassword">密码</label><input class="input" id="wifiPassword" maxlength="100" value=""></div><div class="field"><label for="wifiType">加密</label><select class="select" id="wifiType"><option value="WPA">WPA/WPA2</option><option value="WEP">WEP</option><option value="nopass">无密码</option></select></div></div>
+      </div>
+      <div id="vcardMode" hidden>
+        <div class="row"><div class="field"><label for="vcName">姓名</label><input class="input" id="vcName" value="张三"></div><div class="field"><label for="vcOrg">公司</label><input class="input" id="vcOrg" value=""></div></div>
+        <div class="row"><div class="field"><label for="vcPhone">电话</label><input class="input" id="vcPhone" value=""></div><div class="field"><label for="vcEmail">邮箱</label><input class="input" id="vcEmail" value=""></div></div>
+        <div class="field"><label for="vcUrl">网址</label><input class="input" id="vcUrl" value=""></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="size">尺寸（像素）</label><select class="select" id="size"><option value="256">256</option><option value="512" selected>512</option><option value="768">768</option><option value="1024">1024</option></select></div>
+        <div class="field"><label for="level">容错级别</label><select class="select" id="level"><option value="L">L · 低</option><option value="M" selected>M · 中</option><option value="Q">Q · 高</option><option value="H">H · 很高</option></select></div>
+      </div>
+      <div class="color-row">
+        <div class="field"><label for="foreground">前景色</label><div class="color-field"><input type="color" id="foreground" value="#111827"><input class="input" id="foregroundHex" value="#111827" maxlength="7"></div></div>
+        <div class="field"><label for="background">背景色</label><div class="color-field"><input type="color" id="background" value="#FFFFFF"><input class="input" id="backgroundHex" value="#FFFFFF" maxlength="7"></div></div>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="generate" type="button">生成二维码</button><button class="btn" id="download" type="button" disabled>下载 PNG</button></div>
+      <div class="status" id="status" role="status" aria-live="polite">内容只在浏览器本地编码，不会上传。</div>
+    </section>
+    <section class="card preview">
+      <div class="preview-head"><strong>预览</strong><span id="previewInfo">512 × 512</span></div>
+      <div class="canvas-wrap"><div class="placeholder" id="placeholder">生成二维码后将在这里预览</div><canvas id="qrCanvas" width="512" height="512" hidden></canvas></div>
+      <p class="hint">二维码不加密；Wi-Fi 密码、个人名片等敏感内容应避免公开传播。</p>
+    </section>
+  </main>
+  <script>
+  (function(){
+    'use strict';
+    var mode='text';
+    var $=function(id){return document.getElementById(id);};
+    document.querySelectorAll('.tab').forEach(function(tab){tab.addEventListener('click',function(){mode=tab.dataset.mode;document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('active',t===tab);});$('textMode').hidden=mode!=='text';$('wifiMode').hidden=mode!=='wifi';$('vcardMode').hidden=mode!=='vcard';generate();});});
+    function escapeVCard(value){return String(value||'').replace(/([\\,;])/g,'\\$1').replace(/\n/g,'\\n');}
+    function buildContent(){
+      if(mode==='wifi')return 'WIFI:T:'+($('wifiType').value||'WPA')+';S:'+escapeVCard($('wifiName').value)+';P:'+escapeVCard($('wifiPassword').value)+';;';
+      if(mode==='vcard'){var lines=['BEGIN:VCARD','VERSION:3.0'];if($('vcName').value.trim())lines.push('FN:'+escapeVCard($('vcName').value.trim()));if($('vcOrg').value.trim())lines.push('ORG:'+escapeVCard($('vcOrg').value.trim()));if($('vcPhone').value.trim())lines.push('TEL:'+escapeVCard($('vcPhone').value.trim()));if($('vcEmail').value.trim())lines.push('EMAIL:'+escapeVCard($('vcEmail').value.trim()));if($('vcUrl').value.trim())lines.push('URL:'+escapeVCard($('vcUrl').value.trim()));lines.push('END:VCARD');return lines.join('\n');}
+      return $('textContent').value;
+    }
+    function setStatus(text,error){$('status').textContent=text;$('status').className='status'+(error?' error':'');}
+
+    function drawMatrix(qr,size,fg,bg){
+      var canvas=$('qrCanvas'),ctx=canvas.getContext('2d');
+      var count=qr.getModuleCount();
+      canvas.width=size;
+      canvas.height=size;
+      canvas.hidden=false;
+      $('placeholder').hidden=true;
+      ctx.fillStyle=bg;
+      ctx.fillRect(0,0,size,size);
+      var quiet=Math.round(size*.06);
+      var scale=(size-quiet*2)/count;
+      ctx.fillStyle=fg;
+      for(var r=0;r<count;r++){
+        for(var c=0;c<count;c++){
+          if(qr.isDark(r,c)){
+            ctx.fillRect(Math.floor(quiet+c*scale),Math.floor(quiet+r*scale),Math.ceil(scale),Math.ceil(scale));
+          }
+        }
+      }
+    }
+    function validHex(value){return /^#[0-9a-f]{6}$/i.test(value)?value.toUpperCase():null;}
+    function generate(){
+      var content=buildContent();
+      if(!content){setStatus('请输入二维码内容。',true);$('download').disabled=true;return;}
+      var bytes=Array.from(new TextEncoder().encode(content)),level=$('level').value;
+      var fg=validHex($('foregroundHex').value),bg=validHex($('backgroundHex').value);
+      if(!fg||!bg){setStatus('请输入有效的 6 位十六进制颜色。',true);$('download').disabled=true;return;}
+      if(typeof qrcode==='undefined'){setStatus('二维码编码器加载失败。',true);$('download').disabled=true;return;}
+      try{
+        var qr=qrcode(0,level);
+        qr.addData(content,'Byte');
+        qr.make();
+        drawMatrix(qr,Number($('size').value),fg,bg);
+        var count=qr.getModuleCount();
+        $('previewInfo').textContent=$('size').value+' × '+$('size').value+' · '+count+' 模块';
+        $('download').disabled=false;
+        setStatus('已生成本地二维码 · '+bytes.length+' 字节');
+      }catch(e){
+        setStatus('内容过长或无法编码，请缩短内容。',true);
+        $('download').disabled=true;
+      }
+    }
+    [['foreground','foregroundHex'],['background','backgroundHex']].forEach(function(pair){$(pair[0]).addEventListener('input',function(){ $(pair[1]).value=this.value.toUpperCase();generate();});$(pair[1]).addEventListener('input',generate);});
+    ['textContent','wifiName','wifiPassword','wifiType','vcName','vcOrg','vcPhone','vcEmail','vcUrl','size','level'].forEach(function(id){$(id).addEventListener('input',generate);$(id).addEventListener('change',generate);});
+    $('generate').addEventListener('click',generate);
+    $('download').addEventListener('click',function(){var canvas=$('qrCanvas'),a=document.createElement('a');a.download='qrcode-'+$('size').value+'.png';a.href=canvas.toDataURL('image/png');a.click();setStatus('PNG 已开始下载。');});
+    generate();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="data:,">
+  <title>CSV / TSV 数据工作台</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--panel2:#0e1729;--line:#26334d;--text:#e6edfa;--muted:#91a0ba;--blue:#82aaff;--green:#7ee0bd;--red:#ff9b9b;--amber:#ffd580}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{height:58px;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel)}.brand{font-weight:750;color:inherit;text-decoration:none;white-space:nowrap}.brand span{color:var(--blue)}.subtitle{color:var(--muted);font-size:12px}
+    main{width:min(1320px,calc(100% - 28px));margin:18px auto 34px}.layout{display:grid;grid-template-columns:minmax(290px,360px) minmax(0,1fr);gap:13px}.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px}.card h2{font-size:14px;margin:0 0 10px}
+    textarea{width:100%;height:390px;resize:vertical;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:11px;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;outline:none}textarea:focus,input:focus,select:focus{border-color:var(--blue)}
+    .toolbar,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.toolbar{margin-bottom:9px}.row{margin:10px 0}.btn{border:1px solid var(--line);border-radius:7px;padding:7px 10px;background:#17233a;color:var(--text);font:inherit;font-size:12px;cursor:pointer}.btn:hover{border-color:var(--blue);color:var(--blue)}.btn.primary{background:#34558e;border-color:#456baa;color:#fff}.btn:disabled{opacity:.45;cursor:not-allowed}
+    label,.muted{color:var(--muted);font-size:12px}.select,.search{border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:var(--bg);color:var(--text);font:inherit;font-size:12px}.search{flex:1;min-width:140px}.check{display:flex;align-items:center;gap:6px}.check input{accent-color:var(--blue)}
+    .status{min-height:20px;color:var(--green);font-size:12px}.status.error{color:var(--red)}.stats{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0}.tag{padding:3px 7px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font:11px ui-monospace,monospace}
+    .table-wrap{max-height:calc(100vh - 245px);min-height:360px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--bg)}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,td{max-width:420px;padding:7px 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:left;overflow:hidden;text-overflow:ellipsis}th{position:sticky;top:0;z-index:1;background:#17233a;color:var(--text)}th button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}th button:hover{color:var(--blue)}td{color:#c7d2e5}tbody tr:hover{background:#131f35}.rownum{position:sticky;left:0;background:#131d30;color:var(--muted);z-index:0}.empty{text-align:center;color:var(--muted);padding:44px 10px}
+    .footer-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.footer-tools .spacer{flex:1}.note{margin:12px 0 0;color:var(--muted);font-size:11px}
+    @media(max-width:900px){header{padding:0 12px}.subtitle{display:none}main{width:calc(100% - 18px);margin-top:10px}.layout{grid-template-columns:1fr}textarea{height:230px}.table-wrap{max-height:60vh;min-height:300px}}
+  </style>
+</head>
+<body>
+  <header><a class="brand" href="index.html">随便玩 <span>／ CSV / TSV</span></a><span class="subtitle">本地导入 · 表格预览 · 安全导出</span></header>
+  <main class="layout">
+    <section class="card">
+      <h2>导入数据</h2>
+      <div class="toolbar"><label class="btn" for="file">打开 CSV / TSV</label><input id="file" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" hidden><button class="btn" id="sample" type="button">载入示例</button></div>
+      <textarea id="source" spellcheck="false" aria-label="CSV 或 TSV 原始文本" placeholder="粘贴 CSV / TSV 文本，或打开本地文件…"></textarea>
+      <div class="row">
+        <label for="delimiter">分隔符</label>
+        <select class="select" id="delimiter"><option value="auto">自动识别</option><option value=",">逗号 ,</option><option value="&#9;">制表符 TAB</option><option value=";">分号 ;</option><option value="|">竖线 |</option></select>
+        <label class="check"><input id="headers" type="checkbox" checked>首行为列名</label>
+        <button class="btn primary" id="parse" type="button">解析数据</button>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite">数据仅在此浏览器处理，不会上传。</div>
+      <p class="note">支持带引号字段、引号内逗号与换行、双引号转义。最大文件 10 MB / 50,000 行。</p>
+    </section>
+    <section class="card">
+      <h2>表格预览</h2>
+      <div class="row">
+        <input class="search" id="filter" type="search" placeholder="筛选全部列…" aria-label="筛选表格">
+        <span class="muted" id="sortLabel">点击列名排序</span>
+      </div>
+      <div class="stats" id="stats"><span class="tag">尚未解析</span></div>
+      <div class="table-wrap" id="tableWrap"><div class="empty">导入或粘贴数据后点击“解析数据”。</div></div>
+      <div class="footer-tools">
+        <label class="check"><input id="filteredOnly" type="checkbox">仅导出筛选结果</label>
+        <label class="check" title="避免将以 =、+、-、@ 开头的单元格当成电子表格公式执行"><input id="safeCsv" type="checkbox" checked>CSV 导出防公式注入</label>
+        <span class="spacer"></span>
+        <button class="btn" id="exportCsv" type="button" disabled>下载 CSV</button>
+        <button class="btn primary" id="exportJson" type="button" disabled>下载 JSON</button>
+      </div>
+      <p class="note">预览最多显示 500 行；筛选和导出可作用于完整数据。CSV 导出默认给危险公式前缀加单引号，JSON 导出保持原值。</p>
+    </section>
+  </main>
+  <script>
+  (function(){
+    'use strict';
+    var $=function(id){return document.getElementById(id);},rows=[],hasHeader=true,delimiter=',',sortColumn=-1,sortDirection=1,parsed=false;
+    function setStatus(text,error){$('status').textContent=text;$('status').classList.toggle('error',!!error);}
+    function detectDelimiter(text){
+      var line='',quoted=false;
+      for(var i=0;i<text.length;i++){var c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){i++;continue;}quoted=!quoted;}if(!quoted&&(c==='\n'||c==='\r'))break;if(!quoted)line+=c;}
+      var candidates=[',','\t',';','|'],best=',',bestCount=-1;
+      candidates.forEach(function(d){var count=0,q=false;for(var j=0;j<line.length;j++){if(line[j]==='"'){if(q&&line[j+1]==='"'){j++;continue;}q=!q;}else if(!q&&line[j]===d)count++;}if(count>bestCount){bestCount=count;best=d;}});
+      return best;
+    }
+    function parseCsv(text,sep){
+      var result=[],record=[],cell='',quoted=false;
+      for(var i=0;i<text.length;i++){
+        var c=text[i];
+        if(quoted){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++;}else quoted=false;}else cell+=c;continue;}
+        if(c==='"'&&cell===''){quoted=true;continue;}
+        if(c===sep){record.push(cell);cell='';continue;}
+        if(c==='\n'||c==='\r'){record.push(cell);cell='';if(record.some(function(v){return v!=='';}))result.push(record);record=[];if(c==='\r'&&text[i+1]==='\n')i++;continue;}
+        cell+=c;
+      }
+      if(quoted)throw new Error('存在未闭合的双引号，请检查数据末尾或引号转义。');
+      record.push(cell);if(record.some(function(v){return v!=='';}))result.push(record);
+      if(result.length>50000)throw new Error('行数超过 50,000 限制。');
+      return result;
+    }
+    function headerNames(){
+      var max=rows.reduce(function(n,r){return Math.max(n,r.length);},0),base=hasHeader?(rows[0]||[]):[];
+      var used={},names=[];
+      for(var i=0;i<max;i++){var name=String(base[i]||'').trim()||('Column '+(i+1)),candidate=name,n=2;while(used[candidate])candidate=name+'_'+n++;used[candidate]=true;names.push(candidate);}
+      return names;
+    }
+    function dataRows(){var width=headerNames().length;return rows.slice(hasHeader?1:0).map(function(row,index){return {cells:Array.from({length:Math.max(row.length,width)},function(_,i){return row[i]||'';}),sourceIndex:index+(hasHeader?2:1)};});}
+    function filteredRows(){
+      var query=$('filter').value.trim().toLocaleLowerCase(),data=dataRows();
+      if(query)data=data.filter(function(r){return r.cells.some(function(c){return String(c).toLocaleLowerCase().indexOf(query)>=0;});});
+      if(sortColumn>=0)data.sort(function(a,b){return String(a.cells[sortColumn]||'').localeCompare(String(b.cells[sortColumn]||''),undefined,{numeric:true,sensitivity:'base'})*sortDirection;});
+      return data;
+    }
+    function render(){
+      if(!parsed)return;
+      var names=headerNames(),data=filteredRows(),max=names.length,wrap=$('tableWrap');wrap.textContent='';
+      var table=document.createElement('table'),thead=document.createElement('thead'),head=document.createElement('tr');
+      var rowHead=document.createElement('th');rowHead.textContent='#';rowHead.className='rownum';head.appendChild(rowHead);
+      names.forEach(function(name,index){var th=document.createElement('th'),button=document.createElement('button');button.type='button';button.textContent=name+(sortColumn===index?(sortDirection===1?' ↑':' ↓'):'');button.addEventListener('click',function(){if(sortColumn===index)sortDirection*=-1;else{sortColumn=index;sortDirection=1;}render();});th.appendChild(button);head.appendChild(th);});
+      thead.appendChild(head);table.appendChild(thead);
+      var tbody=document.createElement('tbody'),shown=data.slice(0,500);
+      shown.forEach(function(item){var tr=document.createElement('tr'),n=document.createElement('td');n.className='rownum';n.textContent=String(item.sourceIndex);tr.appendChild(n);for(var i=0;i<max;i++){var td=document.createElement('td');td.textContent=item.cells[i]||'';td.title=item.cells[i]||'';tr.appendChild(td);}tbody.appendChild(tr);});
+      table.appendChild(tbody);wrap.appendChild(table);
+      if(!shown.length){var empty=document.createElement('div');empty.className='empty';empty.textContent='没有匹配的数据。';wrap.appendChild(empty);}
+      var original=rows.length-(hasHeader?1:0),cols=names.length;
+      $('stats').innerHTML='<span class="tag">'+original.toLocaleString()+' 行</span><span class="tag">'+cols+' 列</span><span class="tag">显示 '+Math.min(shown.length,data.length).toLocaleString()+' / '+data.length.toLocaleString()+' 行</span><span class="tag">分隔符 '+(delimiter==='\t'?'TAB':delimiter)+'</span>';
+      $('sortLabel').textContent=sortColumn>=0?'按 '+names[sortColumn]+(sortDirection===1?' 升序':' 降序'):'点击列名排序';
+    }
+    function parse(){
+      var text=$('source').value;if(text.length>10*1024*1024){setStatus('文本超过 10 MB 限制。',true);return;}
+      delimiter=$('delimiter').value==='auto'?detectDelimiter(text):$('delimiter').value;
+      try{rows=parseCsv(text,delimiter);hasHeader=$('headers').checked;sortColumn=-1;sortDirection=1;parsed=true;$('exportCsv').disabled=rows.length===0;$('exportJson').disabled=rows.length===0;render();setStatus(rows.length?'解析完成。':'没有找到数据行。');}
+      catch(e){rows=[];parsed=false;$('exportCsv').disabled=true;$('exportJson').disabled=true;$('tableWrap').innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';setStatus(e.message,true);}
+    }
+    function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+    function exportRows(){var data=$('filteredOnly').checked?filteredRows():dataRows();return data;}
+    function csvCell(value,protect){
+      var text=String(value==null?'':value);
+      if(protect&&/^[\t\r\n ]*[=+\-@]/.test(text))text="'"+text;
+      return /[",\r\n\t;]/.test(text)?'"'+text.replace(/"/g,'""')+'"':text;
+    }
+    function download(name,content,type){var blob=new Blob([content],{type:type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);}
+    function baseName(){var file=$('file').files[0];return file?file.name.replace(/\.[^.]+$/,''):'data';}
+    $('parse').addEventListener('click',parse);
+    $('source').addEventListener('input',function(){parsed=false;$('exportCsv').disabled=true;$('exportJson').disabled=true;setStatus('内容已更改；点击“解析数据”刷新预览。');});
+    $('filter').addEventListener('input',render);
+    $('headers').addEventListener('change',function(){if(parsed)parse();});
+    $('delimiter').addEventListener('change',function(){if(parsed)parse();});
+    $('file').addEventListener('change',function(e){var file=e.target.files&&e.target.files[0];if(!file)return;if(file.size>10*1024*1024){setStatus('文件超过 10 MB 限制。',true);e.target.value='';return;}file.text().then(function(text){$('source').value=text.replace(/^\uFEFF/,'');$('delimiter').value='auto';parse();}).catch(function(){setStatus('无法读取文件，请尝试 UTF-8 编码。',true);});});
+    $('sample').addEventListener('click',function(){$('source').value='name,role,note\nAda,Engineer,"Loves commas, code, and tea"\nLin,Designer,"Line one\nLine two"\nGrace,Engineer,"=1+1"\n"Sam ""Ace""",Analyst,"CSV with ""quotes"""';$('delimiter').value='auto';$('headers').checked=true;parse();});
+    $('exportCsv').addEventListener('click',function(){
+      if(!parsed)return;var selected=exportRows(),output=[];
+      if(hasHeader)output.push(rows[0].map(function(v){return csvCell(v,$('safeCsv').checked);}).join(delimiter));
+      selected.forEach(function(item){output.push(item.cells.map(function(v){return csvCell(v,$('safeCsv').checked);}).join(delimiter));});
+      download(baseName()+'-export.csv','\uFEFF'+output.join('\r\n'),'text/csv;charset=utf-8');
+    });
+    $('exportJson').addEventListener('click',function(){if(!parsed)return;var names=headerNames(),objects=exportRows().map(function(item){var obj={};names.forEach(function(name,i){obj[name]=item.cells[i]||'';});return obj;});download(baseName()+'-export.json',JSON.stringify(objects,null,2),'application/json;charset=utf-8');});
+    $('filteredOnly').addEventListener('change',function(){var label=$('filteredOnly').checked?'仅导出筛选结果已启用':'将导出全部记录';$('status').textContent=label;});
+  })();
+  </script>
+</body>
+</html>
